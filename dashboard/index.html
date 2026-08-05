@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Warwick Watchdog Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <aside class="rail">
+    <div class="brand"><span class="pulse"></span><div><strong>Warwick</strong><small>Watchdog v1.2</small></div></div>
+    <nav>
+      <a href="#health">Health</a>
+      <a href="#telemetry">Telemetry</a>
+      <a href="#roles">GPU roles</a>
+      <a href="#crashes">Crashes</a>
+      <a href="#drivers">Drivers</a>
+      <a href="#incidents">Incidents</a>
+      <a href="#processes">Processes</a>
+      <a href="#llm">LLM health</a>
+      <a href="#settings">Settings</a>
+      <a href="#raw">Raw</a>
+    </nav>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Executive health</p>
+        <h1 id="plainSummary">Connecting to collector…</h1>
+      </div>
+      <div class="actions">
+        <button data-action="pause">Pause 15m</button>
+        <button data-action="maintenance">Maintenance</button>
+        <button data-action="test">Test alert</button>
+        <button data-action="burst">Forensic burst</button>
+      </div>
+    </header>
+
+    <section id="health" class="grid hero">
+      <article class="card status-card">
+        <span class="label">System state</span>
+        <strong id="statusText">Disconnected</strong>
+        <p id="statusDetail">Waiting for REST/WebSocket telemetry.</p>
+      </article>
+      <article class="card metric"><span>CPU</span><strong id="cpu">—</strong><small>collector host</small></article>
+      <article class="card metric"><span>RAM</span><strong id="ram">—</strong><small>memory pressure</small></article>
+      <article class="card metric"><span>GPU</span><strong id="gpu">—</strong><small>max utilization</small></article>
+      <article class="card metric"><span>Temp</span><strong id="temp">—</strong><small>hottest sensor</small></article>
+      <article class="card metric"><span>VRAM</span><strong id="vram">—</strong><small>highest adapter</small></article>
+    </section>
+
+    <section class="view-tabs">
+      <button class="active" data-view="standard">Standard</button>
+      <button data-view="verbose">Verbose</button>
+      <button data-view="forensic">Forensic</button>
+      <button data-view="raw">Raw</button>
+    </section>
+
+    <section id="telemetry" class="panel">
+      <div class="section-head"><h2>Live telemetry</h2><p>Plain-language first, with deeper views below.</p></div>
+      <div id="gpuCards" class="gpu-grid"></div>
+    </section>
+
+    <section id="roles" class="panel two">
+      <article class="card"><h2>GPU roles</h2><div id="roleList" class="list"></div></article>
+      <article class="card"><h2>Provider health</h2><div id="providerList" class="list"></div></article>
+    </section>
+
+    <section id="incidents" class="panel two">
+      <article class="card"><h2>Incident timeline</h2><div id="incidentList" class="timeline"></div></article>
+      <article class="card"><h2>Driver timeline</h2><div id="driverList" class="timeline"></div></article>
+    </section>
+
+    <section id="crashes" class="panel two">
+      <article class="card"><h2>Crash browser</h2><p class="muted">Critical WHEA, reset, Xid, TDR, and shutdown events are flushed immediately and keep a rolling pre-crash buffer.</p><div id="crashList" class="list"></div></article>
+      <article class="card"><h2>Services & processes</h2><div id="processList" class="list"></div></article>
+    </section>
+
+    <section id="llm" class="panel two">
+      <article class="card"><h2>LLM workload health</h2><p id="llmText">High GPU utilization and loaded VRAM are treated as normal unless the workload collapses, throttles, disappears, or allocation pressure spikes.</p></article>
+      <article class="card"><h2>Notifications</h2><p class="muted">SMTP secrets are read from environment variables only. Test alerts are recorded through the API.</p></article>
+    </section>
+
+    <section id="settings" class="panel two">
+      <article class="card"><h2>Automatic mode</h2><p id="settingsText">Loading…</p></article>
+      <article class="card"><h2>Advanced overrides</h2><p class="muted">Stable hardware IDs can be assigned display, compute, mixed, standby, or ignored roles in config without disabling automatic mode.</p></article>
+    </section>
+
+    <section id="raw" class="panel">
+      <article class="card"><h2>Raw forensic view</h2><pre id="rawJson">{}</pre></article>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
+
