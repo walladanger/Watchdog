@@ -1,0 +1,14 @@
+{
+  "gpus": [
+    {
+      "identity": {"stable_id": "amd:PCI\\VEN_1002&DEV_744C", "vendor": "amd", "name": "AMD Radeon RX 7900 XTX", "provider": "windows-cim"},
+      "utilization_percent": 44,
+      "vram_used_mib": 9200,
+      "vram_total_mib": 24576,
+      "temperature_c": 71,
+      "hotspot_temperature_c": 88,
+      "driver_events": [{"ProviderName": "Display", "Id": 4101, "Message": "Display driver stopped responding and has recovered"}]
+    }
+  ]
+}
+

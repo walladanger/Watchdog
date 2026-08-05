@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Any
+
+import uvicorn
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+
+from warwick_watchdog.config import load_config, resolve_path
+from warwick_watchdog.database import WatchdogStore
+from warwick_watchdog.telemetry import TelemetryCollector
+
+
+class WatchdogRuntime:
+    def __init__(self, config_path: str | None = None) -> None:
+        self.root = Path.cwd()
+        self.config = load_config(config_path)
+        self.store = WatchdogStore(resolve_path(self.config, "database_path", self.root))
+        self.collector = TelemetryCollector(self.store, self.config)
+        self.app = self.create_app()
+
+    def create_app(self) -> FastAPI:
+        app = FastAPI(title="Warwick Watchdog API", version="1.2.0")
+        dashboard_dir = resolve_path(self.config, "dashboard_dir", self.root)
+        if dashboard_dir.exists():
+            app.mount("/static", StaticFiles(directory=dashboard_dir), name="static")
+
+        @app.on_event("startup")
+        async def startup() -> None:
+            self.collector.start()
+
+        @app.on_event("shutdown")
+        async def shutdown() -> None:
+            self.collector.stop()
+            self.store.close()
+
+        @app.get("/", response_class=HTMLResponse)
+        async def index() -> Any:
+            html = dashboard_dir / "index.html"
+            if html.exists():
+                return FileResponse(html)
+            return HTMLResponse("<h1>Warwick Watchdog</h1><p>Dashboard not packaged.</p>")
+
+        @app.get("/api/health")
+        async def health() -> dict[str, Any]:
+            latest = self.collector.latest or self.collector.sample_once()
+            severity = "healthy"
+            if any(i.get("severity") == "critical" for i in latest.get("active_incidents", [])):
+                severity = "critical"
+            elif latest.get("active_incidents"):
+                severity = "warning"
+            return {
+                "status": severity,
+                "profile": latest.get("profile"),
+                "paused": self.collector.paused_until,
+                "maintenance": self.collector.maintenance,
+                "providers": self.store.provider_health(),
+                "collector": latest.get("collector", {}),
+            }
+
+        @app.get("/api/telemetry/latest")
+        async def latest() -> dict[str, Any]:
+            return self.collector.latest or self.collector.sample_once()
+
+        @app.get("/api/telemetry/recent")
+        async def recent(limit: int = 300) -> list[dict[str, Any]]:
+            return self.store.recent_samples(limit=min(limit, 5000))
+
+        @app.get("/api/incidents")
+        async def incidents(limit: int = 100) -> list[dict[str, Any]]:
+            return self.store.recent_incidents(limit=min(limit, 500))
+
+        @app.get("/api/hardware")
+        async def hardware() -> list[dict[str, Any]]:
+            latest = self.collector.latest or self.collector.sample_once()
+            return [g.get("identity", {}) | {"role": g.get("role"), "capabilities": g.get("capabilities", {})} for g in latest.get("gpus", [])]
+
+        @app.get("/api/settings")
+        async def settings() -> dict[str, Any]:
+            return self.config
+
+        @app.post("/api/control/pause")
+        async def pause(seconds: int = 900) -> dict[str, Any]:
+            self.collector.pause(seconds)
+            return {"paused_seconds": seconds}
+
+        @app.post("/api/control/maintenance")
+        async def maintenance(enabled: bool = True) -> dict[str, Any]:
+            self.collector.set_maintenance(enabled)
+            return {"maintenance": enabled}
+
+        @app.post("/api/control/test-alert")
+        async def test_alert() -> dict[str, Any]:
+            incident = {
+                "created_utc": self.collector.sample_once()["created_utc"],
+                "key": "test_alert",
+                "severity": "warning",
+                "status": "test",
+                "title": "Test alert sent",
+                "details": "Manual test alert requested from tray or dashboard.",
+            }
+            self.store.insert_incident(incident)
+            return {"ok": True, "incident": incident}
+
+        @app.post("/api/control/forensic-burst")
+        async def burst(reason: str = "manual") -> dict[str, Any]:
+            self.collector.trigger_forensic_burst(reason)
+            return {"ok": True, "reason": reason}
+
+        @app.websocket("/ws/telemetry")
+        async def ws_telemetry(ws: WebSocket) -> None:
+            await ws.accept()
+            q: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=5)
+            loop = asyncio.get_running_loop()
+
+            def cb(sample: dict[str, Any]) -> None:
+                def push() -> None:
+                    try:
+                        q.put_nowait(sample)
+                    except asyncio.QueueFull:
+                        pass
+
+                loop.call_soon_threadsafe(push)
+
+            self.collector.subscribe(cb)
+            try:
+                while True:
+                    sample = await q.get()
+                    await ws.send_text(json.dumps(sample, separators=(",", ":")))
+            except WebSocketDisconnect:
+                self.collector.unsubscribe(cb)
+
+        return app
+
+
+runtime: WatchdogRuntime | None = None
+
+
+def create_app(config_path: str | None = None) -> FastAPI:
+    global runtime
+    runtime = WatchdogRuntime(config_path)
+    return runtime.app
+
+
+def main() -> None:
+    cfg = load_config()
+    api_cfg = cfg.get("api", {})
+    uvicorn.run("warwick_watchdog.api:create_app", factory=True, host=api_cfg.get("host", "127.0.0.1"), port=int(api_cfg.get("port", 8765)))
+
+
+if __name__ == "__main__":
+    main()

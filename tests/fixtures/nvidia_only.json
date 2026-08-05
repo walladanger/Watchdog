@@ -1,0 +1,14 @@
+{
+  "gpus": [
+    {
+      "identity": {"stable_id": "nvidia:GPU-123", "vendor": "nvidia", "name": "NVIDIA RTX 4090", "uuid": "GPU-123", "provider": "nvml"},
+      "utilization_percent": 91,
+      "vram_used_mib": 18300,
+      "vram_total_mib": 24576,
+      "temperature_c": 62,
+      "board_power_w": 315,
+      "processes": [{"pid": 4242, "name": "llama-server.exe", "used_vram_mib": 16000}]
+    }
+  ]
+}
+

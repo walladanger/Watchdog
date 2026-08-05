@@ -1,0 +1,9 @@
+{
+  "gpus": [
+    {
+      "identity": {"stable_id": "generic:basic", "vendor": "generic", "name": "Microsoft Basic Display Adapter", "provider": "windows-cim"},
+      "capabilities": {"sensors": {"status": "unavailable", "provider": "windows-cim", "detail": "identity-only fallback"}}
+    }
+  ]
+}
+

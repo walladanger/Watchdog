@@ -1,0 +1,14 @@
+{
+  "gpus": [
+    {
+      "identity": {"stable_id": "amd:display", "vendor": "amd", "name": "AMD Radeon Display", "provider": "windows-cim"},
+      "driver_events": [{"ProviderName": "amdkmdag", "Id": 4101, "Message": "Display driver timeout"}]
+    },
+    {
+      "identity": {"stable_id": "nvidia:compute", "vendor": "nvidia", "name": "NVIDIA RTX Compute", "provider": "nvml"},
+      "utilization_percent": 96,
+      "processes": [{"pid": 777, "name": "python.exe", "used_vram_mib": 20000}]
+    }
+  ]
+}
+
