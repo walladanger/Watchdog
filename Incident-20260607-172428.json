@@ -1,0 +1,15 @@
+﻿{
+    "TriggerEventID":  1001,
+    "Provider":  "Microsoft-Windows-WER-SystemErrorReporting",
+    "EventMessage":  "The computer has rebooted from a bugcheck.  The bugcheck was: 0x0000012b (0xffffffffc00002c4, 0x00000000000005e3, 0x000002803f67b640, 0xffffc280d3269000). A dump was saved in: C:\\WINDOWS\\Minidump\\060726-15781-01.dmp. Report Id: 0dcf8863-db4a-4882-a9ff-49c956b58a70.",
+    "CrashRecordedTime":  "\/Date(1780867468919)\/",
+    "MachineName":  "DESKTOP-B766GUK",
+    "DumpFilesFound":  [
+                           {
+                               "Filename":  "060726-15781-01.dmp",
+                               "LastModified":  "\/Date(1780867466769)\/",
+                               "SizeKB":  217,
+                               "FullPath":  "C:\\Windows\\Minidump\\060726-15781-01.dmp"
+                           }
+                       ]
+}

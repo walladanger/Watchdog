@@ -1,0 +1,15 @@
+﻿{
+    "TriggerEventID":  6008,
+    "Provider":  "EventLog",
+    "EventMessage":  "The previous system shutdown at 10:00:02 PM on ‎6/‎8/‎2026 was unexpected.",
+    "CrashRecordedTime":  "\/Date(1781048861349)\/",
+    "MachineName":  "DESKTOP-B766GUK",
+    "DumpFilesFound":  [
+                           {
+                               "Filename":  "060926-16421-01.dmp",
+                               "LastModified":  "\/Date(1781048856069)\/",
+                               "SizeKB":  4876.35,
+                               "FullPath":  "C:\\Windows\\Minidump\\060926-16421-01.dmp"
+                           }
+                       ]
+}

@@ -1,0 +1,10 @@
+﻿{
+    "TriggerEventID":  6008,
+    "Provider":  "EventLog",
+    "EventMessage":  "The previous system shutdown at 7:35:20 PM on ‎6/‎11/‎2026 was unexpected.",
+    "CrashRecordedTime":  "\/Date(1781223769878)\/",
+    "MachineName":  "DESKTOP-B766GUK",
+    "DumpFilesFound":  [
+
+                       ]
+}

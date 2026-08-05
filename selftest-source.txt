@@ -1,0 +1,10 @@
+Watchdog Control Center self-test
+Watchdog directory: C:\Tools\Watchdog
+OK: Monitor-SystemCrash.ps1
+OK: Send-MorningBrief.ps1
+OK: SimpleAlert.ps1
+OK: Deploy-Watchdog.bat
+OK: PowerShell 5.1.26100.8655
+OK: Tkinter GUI subsystem initialized
+OK: Incident files visible: 5
+OK: Log file present

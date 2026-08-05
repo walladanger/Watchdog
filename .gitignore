@@ -1,0 +1,19 @@
+# Python/cache output
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local virtual environments
+.venv/
+.venv-build/
+venv/
+
+# Rebuildable packaging output
+build/
+dist/
+
+# Local editor/system noise
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak

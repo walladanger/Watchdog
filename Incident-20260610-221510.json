@@ -1,0 +1,15 @@
+﻿{
+    "TriggerEventID":  41,
+    "Provider":  "Microsoft-Windows-Kernel-Power",
+    "EventMessage":  "The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.",
+    "CrashRecordedTime":  "\/Date(1781144110884)\/",
+    "MachineName":  "DESKTOP-B766GUK",
+    "DumpFilesFound":  [
+                           {
+                               "Filename":  "061026-13921-01.dmp",
+                               "LastModified":  "\/Date(1781144119262)\/",
+                               "SizeKB":  4661.85,
+                               "FullPath":  "C:\\Windows\\Minidump\\061026-13921-01.dmp"
+                           }
+                       ]
+}

@@ -1,0 +1,6 @@
+﻿{
+    "EventID":  8193,
+    "Message":  "Volume Shadow Copy Service error: Unexpected error calling routine QueryFullProcessImageNameW.  hr = 0x80070006, The handle is invalid.\r\n. \n\nOperation:\n   Executing Asynchronous Operation\n\nContext:\n   Current State: DoSnapshotSet",
+    "Time":  "\/Date(1784649069508)\/",
+    "HealingState":  "No (remediation failed: Cannot bind parameter \u0027StartupType\u0027. Cannot convert value \"Automatically\" to type \"System.ServiceProcess.ServiceStartMode\". Error: \"Unable to match the identifier name Automatically to a valid enumerator name. Specify one of the following enumerator names and try again:\r\nBoot, System, Automatic, Manual, Disabled\")"
+}

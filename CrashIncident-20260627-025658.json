@@ -1,0 +1,11 @@
+﻿{
+    "EventID":  6008,
+    "Message":  "The previous system shutdown at 2:50:56 AM on ‎6/‎27/‎2026 was unexpected.",
+    "Time":  "\/Date(1782543418657)\/",
+    "Dumps":  [
+                  {
+                      "Filename":  "062726-17578-01.dmp",
+                      "SizeKB":  212.5
+                  }
+              ]
+}

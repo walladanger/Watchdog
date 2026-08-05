@@ -1,0 +1,11 @@
+﻿{
+    "EventID":  1001,
+    "Message":  "The computer has rebooted from a bugcheck.  The bugcheck was: 0x000000c2 (0x0000000000000099, 0x0000800000000000, 0x0000000000000000, 0x0000000000000000). A dump was saved in: C:\\WINDOWS\\Minidump\\062726-17578-01.dmp. Report Id: b81b16cf-37cb-4a60-a50d-65fd556dda37.",
+    "Time":  "\/Date(1782543417743)\/",
+    "Dumps":  [
+                  {
+                      "Filename":  "062726-17578-01.dmp",
+                      "SizeKB":  212.5
+                  }
+              ]
+}
