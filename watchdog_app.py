@@ -20,8 +20,8 @@ import subprocess
 # ---------------------------
 # CONFIGURATION
 # ---------------------------
-DEFAULT_SENDER_EMAIL = "warwick.andrew.bartrum@gmail.com"
-DEFAULT_OUTLOOK_APP_PASSWORD = "xktcmtgpjnfcssyw"
+DEFAULT_SENDER_EMAIL = os.environ.get("WATCHDOG_SMTP_SENDER", "")
+DEFAULT_OUTLOOK_APP_PASSWORD = os.environ.get("WATCHDOG_SMTP_PASSWORD", "")
 
 DEFAULT_RECIPIENT_EMAILS = [
     "warwick.bartrum@columbiassusex.com",

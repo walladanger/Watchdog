@@ -17,3 +17,8 @@ dist/
 Thumbs.db
 *.tmp
 *.bak
+.superdesign/tmp/
+data/*.db
+data/*.db-*
+logs/
+output/playwright/
