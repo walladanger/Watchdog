@@ -1,6 +1,6 @@
 # Architecture
 
-Warwick Watchdog v1.2 is split into small layers:
+Warwick Watchdog v1.2.1 is split into small layers:
 
 ```mermaid
 flowchart LR

@@ -8,6 +8,8 @@ from typing import Any
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "database_path": "data/watchdog.db",
+    "logs_dir": "logs",
+    "exports_dir": "exports",
     "dashboard_dir": "dashboard",
     "api": {"host": "127.0.0.1", "port": 8765},
     "telemetry": {

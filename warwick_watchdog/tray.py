@@ -13,6 +13,8 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
+from warwick_watchdog.naming import APP_DISPLAY_NAME
+
 
 STATE_COLORS = {
     "healthy": "#22c55e",
@@ -30,7 +32,7 @@ class TrayApp:
         self.app = QApplication.instance() or QApplication(sys.argv)
         self.app.setQuitOnLastWindowClosed(False)
         self.tray = QSystemTrayIcon()
-        self.tray.setToolTip("Warwick Watchdog")
+        self.tray.setToolTip(APP_DISPLAY_NAME)
         self.menu = QMenu()
         self.summary_action = QAction("Connecting to Watchdog service...")
         self.summary_action.setEnabled(False)
@@ -94,12 +96,12 @@ class TrayApp:
                 f"GPU {gpu_util:.0f}% | Temp {hottest:.0f}°C | VRAM {vram:.0f}% | Power {power:.0f}W | Alerts {alerts}"
             )
             self.summary_action.setText(text)
-            self.tray.setToolTip(f"Warwick Watchdog\n{text}")
+            self.tray.setToolTip(f"{APP_DISPLAY_NAME}\n{text}")
             self.maintenance_action.setText("Exit maintenance mode" if health.get("maintenance") else "Enter maintenance mode")
         except Exception:
             self.tray.setIcon(self.icon("disconnected"))
             self.summary_action.setText("Disconnected from Watchdog service")
-            self.tray.setToolTip("Warwick Watchdog disconnected")
+            self.tray.setToolTip(f"{APP_DISPLAY_NAME} disconnected")
 
     def open_dashboard(self) -> None:
         webbrowser.open(self.api_base)
@@ -117,13 +119,13 @@ class TrayApp:
 
     def test_alert(self) -> None:
         result = self.post("/api/control/test-alert")
-        QMessageBox.information(None, "Warwick Watchdog", "Test alert recorded." if result.get("ok") else str(result))
+        QMessageBox.information(None, APP_DISPLAY_NAME, "Test alert recorded." if result.get("ok") else str(result))
 
     def restart_service(self) -> None:
         if os.name == "nt":
             subprocess.Popen(["powershell.exe", "-NoProfile", "-Command", "Restart-Service WarwickWatchdog -ErrorAction SilentlyContinue"], creationflags=subprocess.CREATE_NO_WINDOW)
         else:
-            QMessageBox.information(None, "Warwick Watchdog", "Service restart is only automated on Windows.")
+            QMessageBox.information(None, APP_DISPLAY_NAME, "Service restart is only automated on Windows.")
 
     def open_logs(self) -> None:
         path = Path.cwd() / "logs"

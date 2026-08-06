@@ -21,4 +21,5 @@ Thumbs.db
 data/*.db
 data/*.db-*
 logs/
+exports/
 output/playwright/

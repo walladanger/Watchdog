@@ -20,6 +20,8 @@ function setText(id, text) { const el = $(id); if (el) el.textContent = text; }
 function render(sample) {
   latest = sample;
   const gpus = sample.gpus || [];
+  if (sample.app_name) document.title = `${sample.app_name} Dashboard`;
+  if (sample.app_version) $("appVersion").textContent = `Watchdog v${sample.app_version}`;
   const state = severity(sample);
   document.body.dataset.state = state;
   const maxGpu = Math.max(0, ...gpus.map((g) => g.utilization_percent || 0));

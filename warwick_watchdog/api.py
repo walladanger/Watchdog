@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from warwick_watchdog.config import load_config, resolve_path
 from warwick_watchdog.database import WatchdogStore
+from warwick_watchdog.naming import APP_DISPLAY_NAME, APP_VERSION, versioned_filename, versioned_path
 from warwick_watchdog.telemetry import TelemetryCollector
 
 
@@ -19,12 +21,24 @@ class WatchdogRuntime:
     def __init__(self, config_path: str | None = None) -> None:
         self.root = Path.cwd()
         self.config = load_config(config_path)
+        self.configure_logging()
         self.store = WatchdogStore(resolve_path(self.config, "database_path", self.root))
         self.collector = TelemetryCollector(self.store, self.config)
         self.app = self.create_app()
 
+    def configure_logging(self) -> None:
+        logs_dir = resolve_path(self.config, "logs_dir", self.root)
+        logs_dir.mkdir(parents=True, exist_ok=True)
+        log_path = logs_dir / versioned_filename("api", "log")
+        logging.basicConfig(
+            filename=log_path,
+            level=logging.INFO,
+            format="%(asctime)s %(levelname)s %(name)s %(message)s",
+        )
+        logging.getLogger(__name__).info("%s API starting", APP_DISPLAY_NAME)
+
     def create_app(self) -> FastAPI:
-        app = FastAPI(title="Warwick Watchdog API", version="1.2.0")
+        app = FastAPI(title=f"{APP_DISPLAY_NAME} API", version=APP_VERSION)
         dashboard_dir = resolve_path(self.config, "dashboard_dir", self.root)
         if dashboard_dir.exists():
             app.mount("/static", StaticFiles(directory=dashboard_dir), name="static")
@@ -54,6 +68,8 @@ class WatchdogRuntime:
             elif latest.get("active_incidents"):
                 severity = "warning"
             return {
+                "app_name": APP_DISPLAY_NAME,
+                "app_version": APP_VERSION,
                 "status": severity,
                 "profile": latest.get("profile"),
                 "paused": self.collector.paused_until,
@@ -64,7 +80,10 @@ class WatchdogRuntime:
 
         @app.get("/api/telemetry/latest")
         async def latest() -> dict[str, Any]:
-            return self.collector.latest or self.collector.sample_once()
+            sample = self.collector.latest or self.collector.sample_once()
+            sample["app_name"] = APP_DISPLAY_NAME
+            sample["app_version"] = APP_VERSION
+            return sample
 
         @app.get("/api/telemetry/recent")
         async def recent(limit: int = 300) -> list[dict[str, Any]]:
@@ -81,7 +100,20 @@ class WatchdogRuntime:
 
         @app.get("/api/settings")
         async def settings() -> dict[str, Any]:
-            return self.config
+            return {"app_name": APP_DISPLAY_NAME, "app_version": APP_VERSION, **self.config}
+
+        @app.get("/api/export/latest")
+        async def export_latest() -> JSONResponse:
+            exports_dir = resolve_path(self.config, "exports_dir", self.root)
+            exports_dir.mkdir(parents=True, exist_ok=True)
+            sample = self.collector.latest or self.collector.sample_once()
+            payload = {"app_name": APP_DISPLAY_NAME, "app_version": APP_VERSION, "latest": sample}
+            path = versioned_path(exports_dir, "latest-telemetry", "json")
+            path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            return JSONResponse(
+                payload,
+                headers={"Content-Disposition": f'attachment; filename="{path.name}"'},
+            )
 
         @app.post("/api/control/pause")
         async def pause(seconds: int = 900) -> dict[str, Any]:

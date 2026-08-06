@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 - 2026-08-06
+
+- Added project-wide versioned app naming policy.
+- Centralized app display name/version helpers.
+- Added versioned log and export filenames.
+- Added `/api/export/latest` with a versioned download filename.
+- Added versioned Watchdog launch scripts for Desktop shortcut use.
+
 ## 1.2.0 - 2026-08-05
 
 - Added persistent NVML NVIDIA provider with automatic `nvidia-smi` fallback.

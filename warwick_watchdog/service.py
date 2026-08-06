@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import signal
 import time
 from pathlib import Path
 
 from warwick_watchdog.config import load_config, resolve_path
 from warwick_watchdog.database import WatchdogStore
+from warwick_watchdog.naming import APP_DISPLAY_NAME, versioned_filename
 from warwick_watchdog.telemetry import TelemetryCollector
 
 
@@ -17,6 +19,14 @@ def main() -> None:
     args = parser.parse_args()
 
     config = load_config(args.config)
+    logs_dir = resolve_path(config, "logs_dir", Path.cwd())
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(
+        filename=logs_dir / versioned_filename("collector", "log"),
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    logging.info("%s collector starting", APP_DISPLAY_NAME)
     store = WatchdogStore(resolve_path(config, "database_path", Path.cwd()))
     collector = TelemetryCollector(store, config)
     stopping = False
