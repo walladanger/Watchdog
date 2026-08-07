@@ -216,9 +216,28 @@ class AmdProvider(GpuProvider):
         ) % (minutes, providers)
         data = self._powershell_json(ps, timeout=10)
         rows = data if isinstance(data, list) else ([data] if data else [])
-        self._event_cache = rows
+        self._event_cache = [row for row in rows if self._is_amd_driver_event(row)]
         self._event_cache_time = now
-        return rows
+        return self._event_cache
+
+    def _is_amd_driver_event(self, row: dict[str, Any]) -> bool:
+        provider = str(row.get("ProviderName") or row.get("provider_name") or "").lower()
+        message = str(row.get("Message") or row.get("message") or "").lower()
+        event_id = int(row.get("Id") or row.get("event_id") or 0)
+        amd_provider = provider in {
+            "amdkmdag",
+            "amdwddmg",
+            "display",
+            "microsoft-windows-whea-logger",
+            "microsoft-windows-kernel-pnp",
+        }
+        gpu_words = ("amd", "radeon", "amdkmdag", "amdwddmg", "display driver", "video", "gpu")
+        critical_words = ("whea", "timeout", "tdr", "stopped responding", "reset", "crash", "bugcheck", "device disappeared", "device not migrated")
+        if amd_provider and any(word in message for word in critical_words):
+            return True
+        if event_id in {4101, 17, 18, 19, 41, 1001} and any(word in message for word in gpu_words) and any(word in message for word in critical_words):
+            return True
+        return False
 
     def _powershell_json(self, command: str, timeout: int = 8) -> Any:
         if os.name != "nt":

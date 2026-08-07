@@ -47,6 +47,7 @@ class TelemetryCollector:
         self.forensic_until = 0.0
         self._event_cache: list[dict[str, Any]] = []
         self._event_cache_time = 0.0
+        self._last_forensic_buffer_by_reason: dict[str, float] = {}
         self.self_profile: dict[str, Any] = {"missed_samples": 0, "dropped_writes": 0, "collection_ms": 0, "overhead_cpu_percent_estimate": 0}
         atexit.register(self.flush_shutdown)
 
@@ -71,7 +72,16 @@ class TelemetryCollector:
     def trigger_forensic_burst(self, reason: str = "manual") -> None:
         seconds = float(self.config.get("telemetry", {}).get("forensic_burst_seconds", 45))
         self.forensic_until = max(self.forensic_until, time.time() + seconds)
+        self._insert_forensic_buffer(reason, min_interval_seconds=seconds)
+
+    def _insert_forensic_buffer(self, reason: str, min_interval_seconds: float = 30.0) -> bool:
+        now = time.time()
+        last = self._last_forensic_buffer_by_reason.get(reason, 0)
+        if now - last < min_interval_seconds:
+            return False
+        self._last_forensic_buffer_by_reason[reason] = now
         self.store.insert_forensic_buffer(reason, self.buffer)
+        return True
 
     def subscribe(self, callback: Callable[[dict[str, Any]], None]) -> None:
         self.subscribers.add(callback)
@@ -112,7 +122,7 @@ class TelemetryCollector:
         data["active_incidents"] = incidents
         critical = any(i["severity"] == "critical" for i in incidents)
         if critical:
-            self.store.insert_forensic_buffer("critical-incident", self.buffer)
+            self._insert_forensic_buffer("critical-incident", min_interval_seconds=60.0)
         collection_ms = round((time.perf_counter() - started) * 1000, 3)
         cpu_ms = (time.process_time() - proc_started) * 1000
         interval_ms = max(self.interval_seconds() * 1000, 1)
@@ -195,6 +205,6 @@ class TelemetryCollector:
     def flush_shutdown(self) -> None:
         try:
             self.write_queue.flush()
-            self.store.insert_forensic_buffer("shutdown", self.buffer)
+            self._insert_forensic_buffer("shutdown", min_interval_seconds=1.0)
         except Exception:
             pass

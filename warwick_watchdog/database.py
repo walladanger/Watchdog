@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 class WatchdogStore:
@@ -89,6 +89,21 @@ class WatchdogStore:
             if "critical" not in cols:
                 self.db.execute("ALTER TABLE sensor_samples ADD COLUMN critical INTEGER NOT NULL DEFAULT 0")
             self._mark(3)
+        if current < 4:
+            self.db.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS crash_freeze_frames (
+                  id INTEGER PRIMARY KEY AUTOINCREMENT,
+                  created_utc TEXT NOT NULL,
+                  crash_time_utc TEXT NOT NULL,
+                  event_key TEXT NOT NULL UNIQUE,
+                  summary TEXT,
+                  payload_json TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_crash_freeze_frames_time ON crash_freeze_frames(crash_time_utc);
+                """
+            )
+            self._mark(4)
 
     def current_version(self) -> int:
         try:
@@ -145,12 +160,65 @@ class WatchdogStore:
         )
         self.db.execute("PRAGMA wal_checkpoint(PASSIVE)")
 
+    def insert_freeze_frame(self, frame: dict[str, Any]) -> None:
+        self.db.execute(
+            """
+            INSERT INTO crash_freeze_frames(created_utc,crash_time_utc,event_key,summary,payload_json)
+            VALUES(?,?,?,?,?)
+            ON CONFLICT(event_key) DO UPDATE SET
+              created_utc=excluded.created_utc,
+              crash_time_utc=excluded.crash_time_utc,
+              summary=excluded.summary,
+              payload_json=excluded.payload_json
+            """,
+            (
+                frame.get("created_utc"),
+                frame.get("crash_time_utc"),
+                frame.get("event_key"),
+                frame.get("plain_language_summary"),
+                json.dumps(frame, separators=(",", ":"), default=str),
+            ),
+        )
+        self.db.execute("PRAGMA wal_checkpoint(PASSIVE)")
+
     def recent_samples(self, limit: int = 300) -> list[dict[str, Any]]:
         rows = self.db.execute("SELECT payload_json FROM sensor_samples ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [json.loads(r[0]) for r in rows][::-1]
 
     def recent_incidents(self, limit: int = 100) -> list[dict[str, Any]]:
         rows = self.db.execute("SELECT payload_json FROM incidents ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [json.loads(r[0]) for r in rows]
+
+    def samples_between(self, start_utc: str, end_utc: str, limit: int = 5000) -> list[dict[str, Any]]:
+        rows = self.db.execute(
+            "SELECT payload_json FROM sensor_samples WHERE created_utc BETWEEN ? AND ? ORDER BY created_utc LIMIT ?",
+            (start_utc, end_utc, limit),
+        ).fetchall()
+        return [json.loads(r[0]) for r in rows]
+
+    def incidents_between(self, start_utc: str, end_utc: str, limit: int = 1000) -> list[dict[str, Any]]:
+        rows = self.db.execute(
+            "SELECT payload_json FROM incidents WHERE created_utc BETWEEN ? AND ? ORDER BY created_utc LIMIT ?",
+            (start_utc, end_utc, limit),
+        ).fetchall()
+        return [json.loads(r[0]) for r in rows]
+
+    def nearest_samples(self, center_utc: str) -> dict[str, dict[str, Any] | None]:
+        before = self.db.execute(
+            "SELECT payload_json FROM sensor_samples WHERE created_utc <= ? ORDER BY created_utc DESC LIMIT 1",
+            (center_utc,),
+        ).fetchone()
+        after = self.db.execute(
+            "SELECT payload_json FROM sensor_samples WHERE created_utc >= ? ORDER BY created_utc ASC LIMIT 1",
+            (center_utc,),
+        ).fetchone()
+        return {
+            "before": json.loads(before[0]) if before else None,
+            "after": json.loads(after[0]) if after else None,
+        }
+
+    def recent_freeze_frames(self, limit: int = 50) -> list[dict[str, Any]]:
+        rows = self.db.execute("SELECT payload_json FROM crash_freeze_frames ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [json.loads(r[0]) for r in rows]
 
     def provider_health(self) -> dict[str, Any]:
@@ -164,9 +232,18 @@ class WatchdogStore:
 
         cutoff_iso = _dt.datetime.fromtimestamp(cutoff, _dt.timezone.utc).isoformat()
         deleted = self.db.execute("DELETE FROM sensor_samples WHERE created_utc < ?", (cutoff_iso,)).rowcount
+        incident_deleted = self.db.execute("DELETE FROM incidents WHERE created_utc < ?", (cutoff_iso,)).rowcount
+        buffer_deleted = self.db.execute("DELETE FROM forensic_buffers WHERE created_utc < ?", (cutoff_iso,)).rowcount
         size_mb = self.path.stat().st_size / 1048576 if self.path.exists() else 0
         size_deleted = 0
         while size_mb > max_mb:
+            ids = [r[0] for r in self.db.execute("SELECT id FROM forensic_buffers ORDER BY id LIMIT 100").fetchall()]
+            if ids:
+                self.db.executemany("DELETE FROM forensic_buffers WHERE id=?", [(i,) for i in ids])
+                size_deleted += len(ids)
+                self.db.execute("VACUUM")
+                size_mb = self.path.stat().st_size / 1048576
+                continue
             ids = [r[0] for r in self.db.execute("SELECT id FROM sensor_samples ORDER BY id LIMIT 1000").fetchall()]
             if not ids:
                 break
@@ -174,7 +251,13 @@ class WatchdogStore:
             size_deleted += len(ids)
             self.db.execute("VACUUM")
             size_mb = self.path.stat().st_size / 1048576
-        return {"age_deleted": deleted, "size_deleted": size_deleted, "size_mb": round(size_mb, 2)}
+        return {
+            "age_deleted": deleted,
+            "incident_age_deleted": incident_deleted,
+            "forensic_buffer_age_deleted": buffer_deleted,
+            "size_deleted": size_deleted,
+            "size_mb": round(size_mb, 2),
+        }
 
 
 class TelemetryWriteQueue:

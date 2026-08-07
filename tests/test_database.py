@@ -27,6 +27,29 @@ def test_migration_from_v1_sensor_table(tmp_path) -> None:
     cols = [r[1] for r in store.db.execute("PRAGMA table_info(sensor_samples)").fetchall()]
     assert "profile" in cols
     assert "critical" in cols
-    assert store.current_version() == 3
+    assert store.current_version() == 4
+    store.close()
+
+
+def test_freeze_frame_storage_and_nearest_samples(tmp_path) -> None:
+    store = WatchdogStore(tmp_path / "watchdog.db")
+    store.insert_samples(
+        [
+            {"created_utc": "2026-08-07T09:00:00+00:00", "profile": "balanced", "gpus": []},
+            {"created_utc": "2026-08-07T09:10:00+00:00", "profile": "forensic", "gpus": []},
+        ],
+        critical=True,
+    )
+    nearest = store.nearest_samples("2026-08-07T09:05:00+00:00")
+    assert nearest["before"]["created_utc"] == "2026-08-07T09:00:00+00:00"
+    assert nearest["after"]["created_utc"] == "2026-08-07T09:10:00+00:00"
+    frame = {
+        "created_utc": "2026-08-07T09:06:00+00:00",
+        "crash_time_utc": "2026-08-07T09:05:00+00:00",
+        "event_key": "freeze-frame-test",
+        "plain_language_summary": "test frame",
+    }
+    store.insert_freeze_frame(frame)
+    assert store.recent_freeze_frames()[0]["event_key"] == "freeze-frame-test"
     store.close()
 

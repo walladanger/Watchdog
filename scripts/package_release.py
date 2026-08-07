@@ -24,6 +24,10 @@ def main() -> None:
         src = root / name
         if src.exists():
             shutil.copy2(src, staging / name)
+    for src in root.glob("Start-Warwick-Watchdog-v*.ps1"):
+        shutil.copy2(src, staging / src.name)
+    for src in root.glob("Start-Warwick-Watchdog-v*.cmd"):
+        shutil.copy2(src, staging / src.name)
     if package.exists():
         package.unlink()
     shutil.make_archive(str(package.with_suffix("")), "zip", staging)

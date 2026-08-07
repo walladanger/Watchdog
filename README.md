@@ -1,8 +1,8 @@
 # Warwick Watchdog
 
-Current app name: **Warwick Watchdog v1.2.1**
+Current app name: **Warwick Watchdog v1.2.2**
 
-Warwick Watchdog v1.2.1 is a Windows-focused hardware forensics collector for GPU-heavy local AI workstations. It keeps the original portable control-center scripts in place and adds a structured collector service, REST/WebSocket API, PySide6 tray app, responsive dashboard, SQLite WAL persistence, adaptive sampling, and test fixtures.
+Warwick Watchdog v1.2.2 is a Windows-focused hardware forensics collector for GPU-heavy local AI workstations. It keeps the original portable control-center scripts in place and adds a structured collector service, REST/WebSocket API, PySide6 tray app, responsive dashboard, SQLite WAL persistence, adaptive sampling, crash freeze-frame evidence, raw-panel exports, and test fixtures.
 
 ## Required versioning and naming policy
 
@@ -13,6 +13,16 @@ This project follows Warwick’s global app-output policy:
 - Every new app update bumps the version before packaging or shortcut creation.
 - Each new version gets a new Desktop shortcut pointing to the current versioned launcher.
 - This same file-system naming rule applies to every project we do going forward: save project work under `D:\CODEX and CHATGPT OUTPUT`, include the version in app/artifact names, and update the Desktop shortcut when a new app version is created.
+
+## What is new in v1.2.2
+
+- Added Raw dashboard export buttons for TXT, PDF, CSV, and Word.
+- Added `/api/export/raw` for versioned raw forensic exports.
+- Added crash freeze-frame creation from Windows crash events plus nearest Watchdog telemetry.
+- Added `/api/crashes/freeze-frame` and `/api/crashes` for crash evidence workflows.
+- Added `scripts/export_crash_evidence.py` for one-command local crash evidence bundles.
+- Added SQLite migration v4 for persistent crash freeze frames.
+- Throttled repeated forensic-buffer writes so duplicate critical events cannot balloon the database.
 
 ## What is new in v1.2.1
 
@@ -66,6 +76,7 @@ pytest
 python scripts\benchmark_overhead.py --samples 20
 python scripts\smoke_test.py
 python scripts\package_release.py
+python scripts\export_crash_evidence.py
 ```
 
 Physical GPU validation is still required for AMD hotspot/fan/power availability, mixed AMD-display/NVIDIA-compute role inference, NVML throttle masks, and real Xid/TDR/WHEA correlation.

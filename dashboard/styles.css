@@ -39,6 +39,8 @@ main { padding: 28px; min-width: 0; }
 h1 { margin: 0; font-size: clamp(28px, 4vw, 52px); line-height: 1; max-width: 950px; }
 h2 { margin: 0 0 10px; font-size: 18px; }
 .actions { display:flex; gap: 10px; flex-wrap: wrap; justify-content: end; }
+.split { display:flex; justify-content: space-between; gap: 16px; align-items: start; }
+.raw-actions { max-width: 620px; }
 button { background: rgba(148, 163, 184, .12); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
 button:hover, button.active { background: rgba(56, 189, 248, .16); border-color: rgba(56, 189, 248, .46); }
 .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
@@ -63,6 +65,7 @@ button:hover, button.active { background: rgba(56, 189, 248, .16); border-color:
 .event.critical { border-color: rgba(239,68,68,.48); }
 .event.warning { border-color: rgba(245,158,11,.48); }
 pre { overflow:auto; max-height: 540px; color: #dbeafe; white-space: pre-wrap; }
+.freeze-result { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 12px 0; background: rgba(2, 6, 23, .26); }
 body[data-view="standard"] .forensic-only, body[data-view="standard"] #raw,
 body[data-view="verbose"] #raw { display:none; }
 @media (max-width: 980px) {
@@ -72,6 +75,7 @@ body[data-view="verbose"] #raw { display:none; }
   .grid, .two { grid-template-columns: 1fr 1fr; }
   .status-card { grid-column: span 2; }
   .topbar { flex-direction: column; }
+  .split { flex-direction: column; }
 }
 @media (max-width: 620px) {
   main, .rail { padding: 16px; }

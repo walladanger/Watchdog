@@ -52,12 +52,23 @@ class AdaptiveThresholds:
                 incidents.append(self._incident(f"thermal_core:{ident.get('stable_id')}", "critical", f"{label} core temperature is abnormal", "Core temperature exceeded the automatic thermal threshold."))
             if (gpu.get("hotspot_temperature_c") or 0) >= cfg.get("thermal_hotspot_c", 102):
                 incidents.append(self._incident(f"thermal_hotspot:{ident.get('stable_id')}", "critical", f"{label} hotspot is abnormal", "Hotspot temperature exceeded the automatic thermal threshold."))
-            if gpu.get("throttle_reasons") or gpu.get("performance_limits"):
+            throttle_reasons = [str(r) for r in (gpu.get("throttle_reasons") or [])]
+            performance_limits = [str(r) for r in (gpu.get("performance_limits") or [])]
+            noisy_idle_only = set(throttle_reasons + performance_limits).issubset({"gpu_idle", "idle", "not_active"})
+            if (throttle_reasons or performance_limits) and not noisy_idle_only:
                 incidents.append(self._incident(f"throttling:{ident.get('stable_id')}", "warning", f"{label} is throttling", "The provider reported active throttle or performance-limit reasons."))
             for event in gpu.get("driver_events", []):
                 incidents.append(self._incident(f"driver_event:{ident.get('stable_id')}:{event.get('Id')}", "critical", f"{label} driver event detected", str(event.get("Message", ""))[:500]))
         incidents.extend(self._detect_workload_collapse(sample))
-        return incidents
+        deduped: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for incident in incidents:
+            key = incident.get("key", "")
+            if key in seen:
+                continue
+            seen.add(key)
+            deduped.append(incident)
+        return deduped
 
     def _detect_workload_collapse(self, sample: dict[str, Any]) -> list[dict[str, Any]]:
         if len(self.history) < 8:

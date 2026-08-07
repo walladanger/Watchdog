@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "warwick-watchdog"
-version = "1.2.1"
+version = "1.2.2"
 description = "Warwick Watchdog hardware forensics collector, tray app, and dashboard"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,7 +15,9 @@ dependencies = [
   "pydantic>=2.7",
   "PySide6>=6.7",
   "pynvml>=11.5; platform_system == 'Windows'",
-  "requests>=2.32"
+  "requests>=2.32",
+  "reportlab>=4.2",
+  "python-docx>=1.1"
 ]
 
 [project.optional-dependencies]

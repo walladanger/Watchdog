@@ -94,6 +94,30 @@ document.querySelectorAll("[data-action]").forEach((btn) => btn.addEventListener
   await fetch(path, {method: "POST"});
   fetchLatest();
 }));
+document.querySelectorAll("[data-export]").forEach((btn) => btn.addEventListener("click", () => {
+  const fmt = btn.dataset.export;
+  window.location.href = `/api/export/raw?format=${encodeURIComponent(fmt)}&limit=500`;
+}));
+document.querySelectorAll("[data-freeze-frame]").forEach((btn) => btn.addEventListener("click", async () => {
+  btn.disabled = true;
+  const result = $("freezeFrameResult");
+  if (result) result.textContent = "Creating crash freeze frame from Windows events and Watchdog telemetry…";
+  try {
+    const res = await fetch("/api/crashes/freeze-frame?before_minutes=45&after_minutes=120", {method: "POST"});
+    const payload = await res.json();
+    if (!res.ok) throw new Error(payload.detail || "Freeze frame failed");
+    const frame = payload.frame || {};
+    const exports = payload.exports || {};
+    if (result) {
+      result.innerHTML = `<strong>Freeze frame created:</strong> ${frame.plain_language_summary || frame.event_key}<br><span class="muted">${Object.values(exports).filter(Boolean).join("<br>")}</span>`;
+    }
+    $("rawJson").textContent = JSON.stringify(frame, null, 2);
+  } catch (err) {
+    if (result) result.textContent = `Freeze frame failed: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+}));
 
 document.body.dataset.view = "standard";
 fetchLatest();

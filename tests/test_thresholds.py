@@ -18,3 +18,23 @@ def test_thermal_and_workload_collapse_alerts() -> None:
     assert "thermal_core" in keys
     assert "workload_collapse" in keys
 
+
+def test_idle_throttle_and_duplicate_driver_events_are_quieted() -> None:
+    t = AdaptiveThresholds({})
+    sample = {
+        "gpus": [
+            {
+                "identity": {"stable_id": "nvidia:1", "name": "RTX"},
+                "throttle_reasons": ["gpu_idle"],
+                "driver_events": [
+                    {"Id": 4101, "Message": "Display driver stopped responding and recovered."},
+                    {"Id": 4101, "Message": "Display driver stopped responding and recovered."},
+                ],
+            }
+        ],
+        "memory_percent": 50,
+    }
+    incidents = t.observe(sample)
+    assert all("throttling" not in i["key"] for i in incidents)
+    assert [i["key"] for i in incidents].count("driver_event:nvidia:1:4101") == 1
+

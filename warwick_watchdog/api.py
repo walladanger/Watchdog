@@ -7,12 +7,14 @@ from pathlib import Path
 from typing import Any
 
 import uvicorn
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from warwick_watchdog.config import load_config, resolve_path
+from warwick_watchdog.crash import build_freeze_frame
 from warwick_watchdog.database import WatchdogStore
+from warwick_watchdog.exporters import EXPORT_FORMATS, export_freeze_frame_bundle, export_raw_dataset
 from warwick_watchdog.naming import APP_DISPLAY_NAME, APP_VERSION, versioned_filename, versioned_path
 from warwick_watchdog.telemetry import TelemetryCollector
 
@@ -114,6 +116,48 @@ class WatchdogRuntime:
                 payload,
                 headers={"Content-Disposition": f'attachment; filename="{path.name}"'},
             )
+
+        @app.get("/api/export/raw")
+        async def export_raw(format: str = "txt", limit: int = 300) -> FileResponse:
+            fmt = format.lower().replace("word", "docx").lstrip(".")
+            if fmt not in EXPORT_FORMATS:
+                raise HTTPException(status_code=400, detail=f"Unsupported format. Use one of: {', '.join(sorted(EXPORT_FORMATS))}")
+            exports_dir = resolve_path(self.config, "exports_dir", self.root)
+            sample = self.collector.latest or self.collector.sample_once()
+            payload = {
+                "app_name": APP_DISPLAY_NAME,
+                "app_version": APP_VERSION,
+                "plain_language_summary": "Raw Watchdog forensic export from the dashboard Raw panel.",
+                "latest": sample,
+                "samples": self.store.recent_samples(limit=min(limit, 5000)),
+                "incidents": self.store.recent_incidents(limit=500),
+                "freeze_frames": self.store.recent_freeze_frames(limit=50),
+                "provider_health": self.store.provider_health(),
+            }
+            try:
+                path = export_raw_dataset(exports_dir, payload, fmt)
+            except RuntimeError as exc:
+                raise HTTPException(status_code=500, detail=str(exc)) from exc
+            return FileResponse(path, filename=path.name)
+
+        @app.get("/api/crashes")
+        async def crashes(limit: int = 50) -> list[dict[str, Any]]:
+            return self.store.recent_freeze_frames(limit=min(limit, 200))
+
+        @app.post("/api/crashes/freeze-frame")
+        async def freeze_frame(crash_time_utc: str | None = None, before_minutes: int = 30, after_minutes: int = 60) -> dict[str, Any]:
+            exports_dir = resolve_path(self.config, "exports_dir", self.root)
+            sample = self.collector.latest or self.collector.sample_once()
+            frame = build_freeze_frame(
+                self.store,
+                crash_time_utc,
+                before_minutes=max(1, min(before_minutes, 240)),
+                after_minutes=max(1, min(after_minutes, 240)),
+                latest_sample=sample,
+            )
+            self.store.insert_freeze_frame(frame)
+            exports = export_freeze_frame_bundle(exports_dir, frame)
+            return {"ok": True, "frame": frame, "exports": exports}
 
         @app.post("/api/control/pause")
         async def pause(seconds: int = 900) -> dict[str, Any]:

@@ -23,4 +23,5 @@ data/*.db-*
 logs/
 exports/
 output/playwright/
+.playwright-cli/
 .memory/

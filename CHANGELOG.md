@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.2 - 2026-08-07
+
+- Added Raw dashboard export buttons for TXT, PDF, CSV, and Word.
+- Added versioned `/api/export/raw` downloads.
+- Added crash freeze-frame generation that correlates Windows crash markers, nearby system events, Watchdog telemetry, active incidents, provider health, and nearest before/after samples.
+- Added persistent `crash_freeze_frames` database migration for existing v1.1/v1.2 databases.
+- Added `scripts/export_crash_evidence.py` for creating a versioned local crash evidence bundle.
+- Throttled repeated forensic-buffer writes to prevent duplicated critical incidents from exploding database size.
+- Added tests for freeze-frame storage, export formats, crash-frame construction, and API export/freeze-frame endpoints.
+
 ## 1.2.1 - 2026-08-06
 
 - Added project-wide versioned app naming policy.

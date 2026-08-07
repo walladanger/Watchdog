@@ -42,3 +42,25 @@ Adjust:
 }
 ```
 
+Warwick Watchdog v1.2.2 also throttles repeated forensic-buffer writes. If an older database already grew too large, first create a crash evidence bundle, then prune or archive the database deliberately rather than deleting it blindly.
+
+## Create a crash evidence bundle
+
+From the project folder:
+
+```powershell
+python scripts\export_crash_evidence.py
+```
+
+The bundle is saved under the configured `exports_dir` with `Warwick Watchdog vX.Y.Z` in the folder and filenames. It includes Windows crash markers, Watchdog samples around the window, nearest before/after samples, incidents, provider health, and TXT/CSV/JSON/PDF/Word outputs when the export dependencies are installed.
+
+## Raw export buttons fail for PDF or Word
+
+Install or repair the export dependencies:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+PDF export uses `reportlab`; Word export uses `python-docx`. TXT, CSV, and JSON exports do not require those optional rendering libraries.
+

@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Warwick Watchdog v1.2.1 Dashboard</title>
+  <title>Warwick Watchdog v1.2.2 Dashboard</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <aside class="rail">
-    <div class="brand"><span class="pulse"></span><div><strong>Warwick</strong><small id="appVersion">Watchdog v1.2.1</small></div></div>
+    <div class="brand"><span class="pulse"></span><div><strong>Warwick</strong><small id="appVersion">Watchdog v1.2.2</small></div></div>
     <nav>
       <a href="#health">Health</a>
       <a href="#telemetry">Telemetry</a>
@@ -87,7 +87,23 @@
     </section>
 
     <section id="raw" class="panel">
-      <article class="card"><h2>Raw forensic view</h2><pre id="rawJson">{}</pre></article>
+      <article class="card">
+        <div class="section-head split">
+          <div>
+            <h2>Raw forensic view</h2>
+            <p>Export the current raw evidence with the app version embedded in the filename.</p>
+          </div>
+          <div class="actions raw-actions">
+            <button data-export="txt">Export TXT</button>
+            <button data-export="pdf">Export PDF</button>
+            <button data-export="csv">Export CSV</button>
+            <button data-export="word">Export Word</button>
+            <button data-freeze-frame="latest">Create crash freeze frame</button>
+          </div>
+        </div>
+        <div id="freezeFrameResult" class="freeze-result muted">No freeze frame created in this dashboard session.</div>
+        <pre id="rawJson">{}</pre>
+      </article>
     </section>
   </main>
   <script src="/static/app.js"></script>

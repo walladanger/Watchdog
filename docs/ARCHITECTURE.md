@@ -1,6 +1,6 @@
 # Architecture
 
-Warwick Watchdog v1.2.1 is split into small layers:
+Warwick Watchdog v1.2.2 is split into small layers:
 
 ```mermaid
 flowchart LR
@@ -11,6 +11,9 @@ flowchart LR
   Queue --> SQLite["SQLite WAL database"]
   Collector --> API["REST + WebSocket API"]
   API --> Dashboard["Responsive dashboard"]
+  API --> Exports["Versioned raw exports<br/>TXT, PDF, CSV, Word"]
+  SQLite --> Freeze["Crash freeze frames"]
+  Events --> Freeze
   API --> Tray["PySide6 tray client"]
 ```
 
@@ -41,3 +44,9 @@ The collector self-profiles every sample and stores collection latency, estimate
 ## Persistence
 
 SQLite is opened with WAL mode and `synchronous=NORMAL`. Normal telemetry is queued and batch-written. Critical incidents, WHEA/display resets, driver failures, forensic bursts, and shutdown trigger immediate flushes and pre-crash buffer preservation.
+
+## Crash freeze frames and exports
+
+The Raw dashboard panel calls `/api/export/raw` for versioned TXT, PDF, CSV, and Word exports. The crash freeze-frame workflow calls `/api/crashes/freeze-frame`, which correlates the latest Windows crash marker with nearby System log events, nearest Watchdog telemetry before/after the marker, active incidents, provider health, and a plain-language summary. Freeze frames are persisted in SQLite migration v4 and exported as a versioned bundle.
+
+Repeated critical events are still flushed, but forensic-buffer preservation is throttled by reason so one duplicated driver event cannot create unbounded database growth.

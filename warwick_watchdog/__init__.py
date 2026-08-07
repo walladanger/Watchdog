@@ -1,4 +1,4 @@
-"""Warwick Watchdog v1.2.1 hardware forensics release."""
+"""Warwick Watchdog v1.2.2 hardware forensics release."""
 
-__version__ = "1.2.1"
+__version__ = "1.2.2"
 
