@@ -1,9 +1,14 @@
 name: Build Watchdog handoff
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
       - agent/watchdog-handoff-2026-08-11
+    paths-ignore:
+      - "release-transport/**"
   pull_request:
     branches:
       - main
@@ -43,9 +48,27 @@ jobs:
           Copy-Item "WatchdogControlCenter.spec" $package
           Compress-Archive -Path "$package/*" -DestinationPath "$package.zip" -CompressionLevel Optimal
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Warwick-Watchdog-Control-Center-2026-08-11
-          path: Warwick-Watchdog-Control-Center-2026-08-11.zip
-          if-no-files-found: error
-          retention-days: 30
+      - name: Store compiled package on handoff branch
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $zip = "Warwick-Watchdog-Control-Center-2026-08-11.zip"
+          $bytes = [IO.File]::ReadAllBytes($zip)
+          $encoded = [Convert]::ToBase64String($bytes)
+          $transport = "release-transport"
+          New-Item -ItemType Directory -Path $transport -Force | Out-Null
+          $chunkSize = 350000
+          $count = [Math]::Ceiling($encoded.Length / $chunkSize)
+          for ($i = 0; $i -lt $count; $i++) {
+            $length = [Math]::Min($chunkSize, $encoded.Length - ($i * $chunkSize))
+            $part = $encoded.Substring($i * $chunkSize, $length)
+            $name = "part-{0:D3}.b64" -f $i
+            [IO.File]::WriteAllText((Join-Path $transport $name), $part)
+          }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $transport "manifest.txt"), "chunks=$count`nsha256=$hash`nfilename=$zip`n")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release-transport
+          git commit -m "Add compiled Watchdog Windows handoff"
+          git push origin HEAD:agent/watchdog-handoff-2026-08-11
