@@ -40,15 +40,15 @@ if (-not (Test-Path $WatchdogDir)) {
 Write-Host "[INFO] Deployment directory baseline verified: $WatchdogDir" -ForegroundColor Cyan
 
 # Define the common telemetry alert baseline properties
-$SenderEmail = "warwick.andrew.bartrum@gmail.com"
-$GmailAppPassword = "xktcmtgpjnfcssyw" # Verified secure app credential
+$SenderEmail = "your-email@example.com"
+$GmailAppPassword = "REPLACE_WITH_GMAIL_APP_PASSWORD" # Verified secure app credential
 $Recipients = @(
-    "warwick.andrew.bartrum@gmail.com",
-    "shannonbarber1218@gmail.com"
+    "your-email@example.com",
+    "second-recipient@example.com"
 )
 $SmsRecipients = @(
-    "9044298301@txt.att.net",
-    "9044363401@txt.att.net"
+    "5551234567@txt.att.net",
+    "5559876543@txt.att.net"
 )
 
 # ---------------------------------------------------------------------
@@ -66,17 +66,17 @@ $MinidumpFolder = "C:\Windows\Minidump"
 $StateFile = "$WatchdogDir\last-run-state.json"
 
 # --- NOTIFICATION CONFIGURATION ---
-$SenderEmail = "warwick.andrew.bartrum@gmail.com"
-$GmailAppPassword = "xktcmtgpjnfcssyw"
+$SenderEmail = "your-email@example.com"
+$GmailAppPassword = "REPLACE_WITH_GMAIL_APP_PASSWORD"
 
 $RecipientEmails = @(
-    "warwick.andrew.bartrum@gmail.com",
-    "shannonbarber1218@gmail.com",
-    "warwick.bartrum@columbiassusex.com"
+    "your-email@example.com",
+    "second-recipient@example.com",
+    "work-recipient@example.com"
 )
 $RecipientTexts = @(
-    "9044298301@txt.att.net",
-    "9044363401@txt.att.net"
+    "5551234567@txt.att.net",
+    "5559876543@txt.att.net"
 )
 $AllRecipients = $RecipientEmails + $RecipientTexts
 
@@ -225,9 +225,9 @@ foreach ($BackupEvent in $BackupEvents) {
     Write-Log "WARNING METRIC MATCH: Backup failure Event ID $($BackupEvent.Id) logged at $FailureTime."
 
     try {
-        Set-Service -Name "VSS" -StartupType Automatically
+        Set-Service -Name "VSS" -StartupType Automatic
         Restart-Service -Name "VSS" -Force -ErrorAction SilentlyContinue
-        Set-Service -Name "SwPrv" -StartupType Automatically
+        Set-Service -Name "SwPrv" -StartupType Automatic
         Restart-Service -Name "SwPrv" -Force -ErrorAction SilentlyContinue
         vssadmin resize shadowstorage /for=C: /on=C: /maxsize=UNBOUNDED | Out-Null
         $HealActionReport = "Yes (Restarted services & un-capped shadow limits)"
@@ -274,16 +274,16 @@ $WatchdogDir = "C:\Tools\Watchdog"
 $LogFile = "$WatchdogDir\watchdog-history.log"
 
 # --- NOTIFICATION CONFIGURATION ---
-$SenderEmail = "warwick.andrew.bartrum@gmail.com"
-$GmailAppPassword = "xktcmtgpjnfcssyw"
+$SenderEmail = "your-email@example.com"
+$GmailAppPassword = "REPLACE_WITH_GMAIL_APP_PASSWORD"
 
 $RecipientEmails = @(
-    "warwick.andrew.bartrum@gmail.com",
-    "shannonbarber1218@gmail.com"
+    "your-email@example.com",
+    "second-recipient@example.com"
 )
 $RecipientTexts = @(
-    "9044298301@txt.att.net",
-    "9044363401@txt.att.net"
+    "5551234567@txt.att.net",
+    "5559876543@txt.att.net"
 )
 $AllRecipients = $RecipientEmails + $RecipientTexts
 
@@ -464,10 +464,10 @@ All tasks run in highly elevated permission zones under the default `` `NT AUTHO
 ### Secure Outbound Pipeline
 Communication is managed through an secure SSL SMTP relay with the following parameters:
 - **Relay Host:** `smtp.gmail.com:587`
-- **Sender Address:** `warwick.andrew.bartrum@gmail.com`
+- **Sender Address:** `your-email@example.com`
 - **Recipient Matrix:**
-  - *Email:* `warwick.andrew.bartrum@gmail.com`, `shannonbarber1218@gmail.com`
-  - *AT&T Gateway:* `9044298301@txt.att.net`, `9044363401@txt.att.net`
+  - *Email:* `your-email@example.com`, `second-recipient@example.com`
+  - *AT&T Gateway:* `5551234567@txt.att.net`, `5559876543@txt.att.net`
 "@
 
 # 1. Write the Markdown Guide
@@ -540,8 +540,8 @@ $DocHtml = @"
     <div class="card">
         <strong>Communication Relay Architecture:</strong><br>
         • Host Relay: <code>smtp.gmail.com:587</code> (SSL active)<br>
-        • Registered Target Emails: warwick.andrew.bartrum@gmail.com, shannonbarber1218@gmail.com<br>
-        • Registered Target SMS: 9044298301@txt.att.net, 9044363401@txt.att.net
+        • Registered Target Emails: your-email@example.com, second-recipient@example.com<br>
+        • Registered Target SMS: 5551234567@txt.att.net, 5559876543@txt.att.net
     </div>
 </body>
 </html>
