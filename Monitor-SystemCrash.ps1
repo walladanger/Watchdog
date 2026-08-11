@@ -7,17 +7,17 @@ $MinidumpFolder = "C:\Windows\Minidump"
 $StateFile = "$WatchdogDir\last-run-state.json"
 
 # --- NOTIFICATION CONFIGURATION ---
-$SenderEmail = "warwick.andrew.bartrum@gmail.com"
-$GmailAppPassword = "xktcmtgpjnfcssyw"
+$SenderEmail = "your-email@example.com"
+$GmailAppPassword = "REPLACE_WITH_GMAIL_APP_PASSWORD"
 
 $RecipientEmails = @(
-    "warwick.andrew.bartrum@gmail.com",
-    "shannonbarber1218@gmail.com",
-    "warwick.bartrum@columbiassusex.com"
+    "your-email@example.com",
+    "second-recipient@example.com",
+    "work-recipient@example.com"
 )
 $RecipientTexts = @(
-    "9044298301@txt.att.net",
-    "9044363401@txt.att.net"
+    "5551234567@txt.att.net",
+    "5559876543@txt.att.net"
 )
 $AllRecipients = $RecipientEmails + $RecipientTexts
 
@@ -166,9 +166,9 @@ foreach ($BackupEvent in $BackupEvents) {
     Write-Log "WARNING METRIC MATCH: Backup failure Event ID $($BackupEvent.Id) logged at $FailureTime."
 
     try {
-        Set-Service -Name "VSS" -StartupType Automatically
+        Set-Service -Name "VSS" -StartupType Automatic
         Restart-Service -Name "VSS" -Force -ErrorAction SilentlyContinue
-        Set-Service -Name "SwPrv" -StartupType Automatically
+        Set-Service -Name "SwPrv" -StartupType Automatic
         Restart-Service -Name "SwPrv" -Force -ErrorAction SilentlyContinue
         vssadmin resize shadowstorage /for=C: /on=C: /maxsize=UNBOUNDED | Out-Null
         $HealActionReport = "Yes (Restarted services & un-capped shadow limits)"
@@ -198,3 +198,4 @@ foreach ($BackupEvent in $BackupEvents) {
 }
 
 Write-Log "Watchdog sweep execution cycles complete."
+
