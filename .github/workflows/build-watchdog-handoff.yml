@@ -1,0 +1,48 @@
+name: Build Watchdog handoff
+
+on:
+  push:
+    branches:
+      - agent/watchdog-handoff-2026-08-11
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build Windows executable
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          pyinstaller --clean --noconfirm WatchdogControlCenter.spec
+
+      - name: Assemble take-home folder
+        shell: pwsh
+        run: |
+          $package = "Warwick-Watchdog-Control-Center-2026-08-11"
+          New-Item -ItemType Directory -Path $package -Force | Out-Null
+          Copy-Item "dist/WatchdogControlCenter.exe" $package
+          Copy-Item "Deploy-Watchdog.bat" $package
+          Copy-Item "Monitor-SystemCrash.ps1" $package
+          Copy-Item "Send-MorningBrief.ps1" $package
+          Copy-Item "SimpleAlert.ps1" $package
+          Copy-Item "Configure-Watchdog.ps1" $package
+          Copy-Item "TAKE_HOME_README.md" $package
+          Copy-Item "FINISHED_ITEMS.md" $package
+          Copy-Item "STILL_TO_COMPLETE.md" $package
+          Copy-Item "WatchdogControlCenter.py" $package
+          Copy-Item "WatchdogControlCenter.spec" $package
+          Compress-Archive -Path "$package/*" -DestinationPath "$package.zip" -CompressionLevel Optimal
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Warwick-Watchdog-Control-Center-2026-08-11
+          path: Warwick-Watchdog-Control-Center-2026-08-11.zip
+          if-no-files-found: error
+          retention-days: 30
