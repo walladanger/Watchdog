@@ -2,18 +2,18 @@
 # Sends a single alert message to email and SMS recipients using Outlook SMTP.
 
 # --- Update these values before running ---
-$SenderEmail = 'warwick.bartrum@outlook.com'
-$OutlookAppPassword = 'kwsbszbcdlkcmcuo'
+$SenderEmail = 'your-outlook@example.com'
+$OutlookAppPassword = 'REPLACE_WITH_OUTLOOK_APP_PASSWORD'
 
 # Regular email recipient(s)
 $EmailRecipients = @(
-    'warwick.andrew.bartrum@gmail.com'
+    'your-email@example.com'
 )
 
 # SMS recipient(s) using carrier email-to-SMS gateway addresses
 # Example: AT&T -> 1234567890@txt.att.net
 $SmsRecipients = @(
-    '9044298301@txt.att.net'
+    '5551234567@txt.att.net'
 )
 
 $AllRecipients = $EmailRecipients + $SmsRecipients
@@ -58,3 +58,4 @@ Time: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
 "@
 
 Send-SimpleAlert -Subject $alertSubject -Body $alertBody
+
