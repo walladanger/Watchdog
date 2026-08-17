@@ -1,0 +1,105 @@
+name: Build Watchdog 0.6.3 UI release
+
+on:
+  push:
+    branches:
+      - agent/watchdog-0.6.3-ui-polish
+    paths:
+      - "tools/build_watchdog_063.py"
+      - ".github/workflows/build-watchdog-063.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate release builder
+        shell: pwsh
+        run: python -m py_compile tools/build_watchdog_063.py
+
+      - name: Build versioned 0.6.3 package
+        shell: pwsh
+        run: python tools/build_watchdog_063.py
+
+      - name: Validate dashboard Python and JavaScript syntax
+        shell: pwsh
+        run: |
+          $working = Resolve-Path ".build-watchdog-063/extracted/Warwick-Watchdog-Codex-App-0.6.3/Warwick-Watchdog-Codex-App-0.6.3-Working-App"
+          python -m py_compile "$working/watchdog/dashboard.py"
+          $extract = @'
+          import importlib.util
+          import pathlib
+          import sys
+          path = pathlib.Path(sys.argv[1])
+          spec = importlib.util.spec_from_file_location("watchdog_dashboard_063", path)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          html = module.DASHBOARD_HTML
+          script = html.split("<script>", 1)[1].split("</script>", 1)[0]
+          pathlib.Path(".build-watchdog-063/dashboard-0.6.3.js").write_text(script, encoding="utf-8")
+          '@
+          $extract | python - "$working/watchdog/dashboard.py"
+          node --check ".build-watchdog-063/dashboard-0.6.3.js"
+
+      - name: Run Watchdog automated tests
+        shell: pwsh
+        run: |
+          $working = Resolve-Path ".build-watchdog-063/extracted/Warwick-Watchdog-Codex-App-0.6.3/Warwick-Watchdog-Codex-App-0.6.3-Working-App"
+          python -m pip install --upgrade pip
+          python -m pip install -e "$working"
+          Push-Location $working
+          try {
+            python -m unittest discover -s tests -p "test_*.py" -v
+          } finally {
+            Pop-Location
+          }
+
+      - name: Verify requested UI behavior is packaged
+        shell: pwsh
+        run: |
+          $dashboard = Get-Content ".build-watchdog-063/extracted/Warwick-Watchdog-Codex-App-0.6.3/Warwick-Watchdog-Codex-App-0.6.3-Working-App/watchdog/dashboard.py" -Raw
+          $required = @(
+            "body.panel-popout .modal-card",
+            "::-webkit-scrollbar-thumb",
+            "chartSelection:null",
+            "function chartNearestPoint",
+            "function drawChartSelection",
+            "Click a plotted sample to pin its exact timestamp and value.",
+            "watchdog-panel-'+kind+'-'+panelIndex"
+          )
+          foreach ($token in $required) {
+            if (-not $dashboard.Contains($token)) { throw "Missing packaged UI token: $token" }
+          }
+          $zip = "releases/0.6.3/Warwick-Watchdog-Codex-App-0.6.3.zip"
+          if (-not (Test-Path $zip)) { throw "Missing release ZIP: $zip" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
+          try {
+            if (-not ($archive.Entries | Where-Object { $_.FullName -like "Warwick-Watchdog-Codex-App-0.6.3/*" })) {
+              throw "ZIP does not contain the expected versioned root folder."
+            }
+          } finally {
+            $archive.Dispose()
+          }
+
+      - name: Commit validated 0.6.3 release package
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin agent/watchdog-0.6.3-ui-polish
+          git rebase origin/agent/watchdog-0.6.3-ui-polish
+          git add releases/0.6.3
+          if (git diff --cached --quiet) { exit 0 }
+          git commit -m "Release Warwick Watchdog Codex App 0.6.3 [skip ci]"
+          git push origin HEAD:agent/watchdog-0.6.3-ui-polish
