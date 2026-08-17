@@ -63,12 +63,16 @@ jobs:
             }
           }
 
-      - name: Commit inspection report
+          $dashboard = Get-ChildItem $out -Recurse -File -Filter dashboard.py | Where-Object { $_.FullName -like '*Working-App*watchdog*dashboard.py' } | Select-Object -First 1
+          if (-not $dashboard) { throw 'Working-App watchdog/dashboard.py was not found in 0.6.2 package.' }
+          Copy-Item $dashboard.FullName 'inspection/dashboard-0.6.2.py' -Force
+
+      - name: Commit inspection report and dashboard source
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add inspection/0.6.2-ui-source-map.txt
+          git add inspection/0.6.2-ui-source-map.txt inspection/dashboard-0.6.2.py
           if (git diff --cached --quiet) { exit 0 }
-          git commit -m "Record 0.6.2 UI source map [skip ci]"
+          git commit -m "Capture 0.6.2 dashboard source [skip ci]"
           git push origin HEAD:agent/watchdog-0.6.3-ui-polish
