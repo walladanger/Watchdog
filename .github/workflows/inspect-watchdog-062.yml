@@ -1,0 +1,74 @@
+name: Inspect Watchdog 0.6.2 release
+
+on:
+  push:
+    branches:
+      - agent/watchdog-0.6.3-ui-polish
+    paths-ignore:
+      - "inspection/**"
+
+permissions:
+  contents: write
+
+jobs:
+  inspect-release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract 0.6.2 package and locate UI sources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'releases/0.6.2/Warwick-Watchdog-Codex-App-0.6.2.zip'
+          $out = Join-Path $env:RUNNER_TEMP 'watchdog-062'
+          if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+          Expand-Archive -Path $zip -DestinationPath $out -Force
+
+          New-Item -ItemType Directory -Path inspection -Force | Out-Null
+          $report = 'inspection/0.6.2-ui-source-map.txt'
+          "Watchdog 0.6.2 extracted source map" | Set-Content $report
+          "Generated: $([DateTime]::UtcNow.ToString('o'))" | Add-Content $report
+          "" | Add-Content $report
+          "=== FILE INVENTORY ===" | Add-Content $report
+          Get-ChildItem $out -Recurse -File | ForEach-Object {
+            $_.FullName.Substring($out.Length + 1)
+          } | Sort-Object | Add-Content $report
+
+          "" | Add-Content $report
+          "=== UI STRING MATCHES ===" | Add-Content $report
+          $patterns = @(
+            'CPU Investigation',
+            'Processor identity',
+            'Export panel data',
+            'Timeline Replay',
+            'open in new window',
+            'window.open',
+            'scrollbar',
+            'chart'
+          )
+          $textExt = @('.html','.htm','.css','.js','.mjs','.ts','.tsx','.jsx','.py','.json','.md')
+          $files = Get-ChildItem $out -Recurse -File | Where-Object { $textExt -contains $_.Extension.ToLowerInvariant() }
+          foreach ($pattern in $patterns) {
+            "" | Add-Content $report
+            "--- PATTERN: $pattern ---" | Add-Content $report
+            $matches = $files | Select-String -SimpleMatch -Pattern $pattern -ErrorAction SilentlyContinue
+            if (-not $matches) {
+              '(no matches)' | Add-Content $report
+              continue
+            }
+            foreach ($m in $matches) {
+              $rel = $m.Path.Substring($out.Length + 1)
+              "$rel:$($m.LineNumber): $($m.Line.Trim())" | Add-Content $report
+            }
+          }
+
+      - name: Commit inspection report
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add inspection/0.6.2-ui-source-map.txt
+          if (git diff --cached --quiet) { exit 0 }
+          git commit -m "Record 0.6.2 UI source map [skip ci]"
+          git push origin HEAD:agent/watchdog-0.6.3-ui-polish
