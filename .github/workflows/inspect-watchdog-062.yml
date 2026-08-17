@@ -59,7 +59,7 @@ jobs:
             }
             foreach ($m in $matches) {
               $rel = $m.Path.Substring($out.Length + 1)
-              "$rel:$($m.LineNumber): $($m.Line.Trim())" | Add-Content $report
+              "${rel}:$($m.LineNumber): $($m.Line.Trim())" | Add-Content $report
             }
           }
 
