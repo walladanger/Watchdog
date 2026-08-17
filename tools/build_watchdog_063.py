@@ -22,12 +22,6 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
     return text.replace(old, new, 1)
 
 
-def replace_required(text: str, old: str, new: str, label: str) -> str:
-    if old not in text:
-        raise RuntimeError(f"{label}: required source text was not found")
-    return text.replace(old, new)
-
-
 def patch_dashboard(path: Path) -> None:
     src = path.read_text(encoding="utf-8")
 
@@ -158,8 +152,8 @@ def rename_versioned_paths(root: Path) -> Path:
 
 def write_release_notes(release_dir: Path, zip_path: Path, sha256: str) -> None:
     readme = release_dir / "README.md"
-    readme.write_text(
-        f"""# {APP}-{NEW}\n\n"
+    text = (
+        f"# {APP}-{NEW}\n\n"
         "UI-polish release based on the validated 0.6.2 package.\n\n"
         "## Included changes\n\n"
         "- Panel popouts now render as panel-only Watchdog surfaces that fill the popup viewport instead of sitting inside a loose full-dashboard backdrop.\n"
@@ -170,9 +164,8 @@ def write_release_notes(release_dir: Path, zip_path: Path, sha256: str) -> None:
         "## Package integrity\n\n"
         f"- SHA-256: `{sha256}`\n"
         f"- Package: `{zip_path.name}`\n"
-        """,
-        encoding="utf-8",
     )
+    readme.write_text(text, encoding="utf-8")
     (release_dir / f"{APP}-{NEW}.sha256").write_text(f"{sha256}  {zip_path.name}\n", encoding="utf-8")
 
 
