@@ -1,5 +1,5 @@
 Watchdog 0.6.2 extracted source map
-Generated: 2026-08-17T11:13:52.4210217Z
+Generated: 2026-08-17T11:14:39.4083307Z
 
 === FILE INVENTORY ===
 Warwick-Watchdog-Codex-App-0.6.2\CRASH-FIX-Warwick-Watchdog-Codex-App-0.6.2.md
