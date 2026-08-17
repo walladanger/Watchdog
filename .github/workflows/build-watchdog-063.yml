@@ -16,6 +16,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -95,6 +97,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin agent/watchdog-0.6.3-ui-polish
+          git rebase origin/agent/watchdog-0.6.3-ui-polish
           git add releases/0.6.3
           if (git diff --cached --quiet) { exit 0 }
           git commit -m "Release Warwick Watchdog Codex App 0.6.3 [skip ci]"
