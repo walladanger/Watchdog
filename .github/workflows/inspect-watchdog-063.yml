@@ -1,33 +1,109 @@
-name: Inspect Watchdog 0.6.3 package
+name: Build Watchdog 0.6.4 native window
 
 on:
   push:
     branches:
       - agent/watchdog-0.6.4-native-window
     paths:
+      - "tools/build_watchdog_064.py"
+      - "tests/test_build_watchdog_064.py"
       - ".github/workflows/inspect-watchdog-063.yml"
 
+permissions:
+  contents: write
+
 jobs:
-  inspect:
+  build-and-test:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect packaged startup and browser launch paths
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Run native-window packager unit tests
+        shell: pwsh
+        run: python -m unittest tests/test_build_watchdog_064.py -v
+
+      - name: Prepare 0.6.4 package and guard browser patch
         shell: pwsh
         run: |
-          $zip = Resolve-Path "releases/0.6.3/Warwick-Watchdog-Codex-App-0.6.3.zip"
-          $out = Join-Path $PWD ".inspect-watchdog-063"
-          if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-          Expand-Archive -Path $zip -DestinationPath $out -Force
-          Write-Host "=== TOP LEVEL ==="
-          Get-ChildItem $out -Recurse -File | ForEach-Object { $_.FullName.Substring($out.Length + 1) }
-          Write-Host "=== BROWSER / LOCALHOST MATCHES ==="
-          $patterns = @('webbrowser','Start-Process','http://127.0.0.1','http://localhost','dashboard','UseShellExecute','Process.Start','start "" http','start http')
-          Get-ChildItem $out -Recurse -File | Where-Object { $_.Extension -in '.py','.ps1','.psm1','.cmd','.bat','.cs','.json','.toml','.ini','.cfg' } | ForEach-Object {
-            $p = $_.FullName
-            foreach ($pattern in $patterns) {
-              Select-String -Path $p -Pattern $pattern -SimpleMatch -ErrorAction SilentlyContinue | ForEach-Object {
-                Write-Host ("MATCH|" + $p.Substring($out.Length + 1) + "|" + $_.LineNumber + "|" + $_.Line.Trim())
+          python tools/build_watchdog_064.py prepare
+          if ($LASTEXITCODE -ne 0) {
+            New-Item -ItemType Directory -Force ".github/diagnostics" | Out-Null
+            $zip = Resolve-Path "releases/0.6.3/Warwick-Watchdog-Codex-App-0.6.3.zip"
+            $out = Join-Path $PWD ".inspect-watchdog-063"
+            if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+            Expand-Archive -Path $zip -DestinationPath $out -Force
+            $report = @("0.6.4 prepare failed. Browser/startup candidates:")
+            Get-ChildItem $out -Recurse -File | Where-Object { $_.Extension -in '.py','.ps1','.psm1','.cmd','.bat','.cs' } | ForEach-Object {
+              $p = $_.FullName
+              Select-String -Path $p -Pattern 'webbrowser','Start-Process','127.0.0.1','localhost','Process.Start','UseShellExecute' -SimpleMatch -ErrorAction SilentlyContinue | ForEach-Object {
+                $report += ("MATCH|" + $p.Substring($out.Length + 1) + "|" + $_.LineNumber + "|" + $_.Line.Trim())
               }
             }
+            $report | Set-Content ".github/diagnostics/watchdog-064-build.txt"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/diagnostics/watchdog-064-build.txt
+            git commit -m "Record Watchdog 0.6.4 browser-launch diagnostic [skip ci]"
+            git push origin HEAD:agent/watchdog-0.6.4-native-window
+            exit 1
           }
+
+      - name: Build self-contained WebView2 native host
+        shell: pwsh
+        run: |
+          $working = Resolve-Path ".build-watchdog-064/extracted/Warwick-Watchdog-Codex-App-0.6.4/Warwick-Watchdog-Codex-App-0.6.4-Working-App"
+          dotnet publish ".build-watchdog-064/native-host-src/WatchdogNativeHost.csproj" -c Release -r win-x64 --self-contained true -o "$working/native-host" /p:PublishReadyToRun=false
+          if (-not (Test-Path "$working/native-host/WatchdogNativeHost.exe")) { throw "Native host EXE was not produced." }
+
+      - name: Validate packaged Python and existing Watchdog tests
+        shell: pwsh
+        run: |
+          $working = Resolve-Path ".build-watchdog-064/extracted/Warwick-Watchdog-Codex-App-0.6.4/Warwick-Watchdog-Codex-App-0.6.4-Working-App"
+          python -m py_compile "$working/watchdog/native_window.py"
+          python -m pip install --upgrade pip
+          python -m pip install -e "$working"
+          Push-Location $working
+          try {
+            python -m unittest discover -s tests -p "test_*.py" -v
+          } finally {
+            Pop-Location
+          }
+
+      - name: Package and verify 0.6.4 ZIP
+        shell: pwsh
+        run: |
+          python tools/build_watchdog_064.py package
+          $zip = "releases/0.6.4/Warwick-Watchdog-Codex-App-0.6.4.zip"
+          if (-not (Test-Path $zip)) { throw "0.6.4 ZIP missing." }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
+          try {
+            $host = $archive.Entries | Where-Object { $_.FullName -like "*/native-host/WatchdogNativeHost.exe" }
+            $adapter = $archive.Entries | Where-Object { $_.FullName -like "*/watchdog/native_window.py" }
+            if (-not $host) { throw "Native host missing from ZIP." }
+            if (-not $adapter) { throw "Native-window adapter missing from ZIP." }
+          } finally {
+            $archive.Dispose()
+          }
+
+      - name: Commit validated 0.6.4 release package
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin agent/watchdog-0.6.4-native-window
+          git rebase origin/agent/watchdog-0.6.4-native-window
+          git add releases/0.6.4
+          if (git diff --cached --quiet) { exit 0 }
+          git commit -m "Release Warwick Watchdog Codex App 0.6.4 native window [skip ci]"
+          git push origin HEAD:agent/watchdog-0.6.4-native-window
