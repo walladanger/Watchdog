@@ -8,35 +8,37 @@ import build_watchdog_064 as b
 
 
 class NativeWindowPatchTests(unittest.TestCase):
-    def test_patches_single_python_webbrowser_dashboard_launch(self):
+    def test_patches_start_here_and_open_dashboard_cmd_launchers(self):
         with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            target = root / "watchdog" / "tray.py"
-            target.parent.mkdir(parents=True)
-            target.write_text(
-                "import webbrowser\n\ndef open_dashboard(url):\n    webbrowser.open(url)\n",
-                encoding="utf-8",
-            )
-            patched = b.patch_browser_launch(root)
-            self.assertEqual([target], patched)
-            text = target.read_text(encoding="utf-8")
-            self.assertIn("from watchdog.native_window import open_native_window", text)
-            self.assertIn("open_native_window(url)", text)
-            self.assertNotIn("webbrowser.open(url)", text)
+            root = Path(td) / "Warwick-Watchdog-Codex-App-0.6.4"
+            working = root / "Warwick-Watchdog-Codex-App-0.6.4-Working-App"
+            working.mkdir(parents=True)
+            for name in (
+                "START-HERE-Warwick-Watchdog-Codex-App-0.6.4.cmd",
+                "OPEN-DASHBOARD-Warwick-Watchdog-Codex-App-0.6.4.cmd",
+            ):
+                (root / name).write_text(
+                    '@echo off\nstart "" "http://127.0.0.1:8799"\n',
+                    encoding="utf-8",
+                )
 
-    def test_refuses_to_guess_when_no_supported_browser_launch_exists(self):
+            patched = b.patch_dashboard_launchers(root, working)
+            self.assertEqual(2, len(patched))
+            for path in patched:
+                text = path.read_text(encoding="utf-8")
+                self.assertIn("native-host\\WatchdogNativeHost.exe", text)
+                self.assertIn("http://127.0.0.1:8799", text)
+                self.assertNotIn('start "" "http://127.0.0.1:8799"', text)
+
+    def test_refuses_to_guess_when_expected_cmd_launchers_do_not_match(self):
         with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            (root / "watchdog").mkdir()
-            (root / "watchdog" / "tray.py").write_text("print('no launcher')\n", encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "browser-launch"):
-                b.patch_browser_launch(root)
-
-    def test_native_window_module_never_falls_back_to_default_browser(self):
-        module = b.native_window_module_text()
-        self.assertIn("WatchdogNativeHost.exe", module)
-        self.assertNotIn("webbrowser", module)
-        self.assertIn("raise RuntimeError", module)
+            root = Path(td) / "Warwick-Watchdog-Codex-App-0.6.4"
+            working = root / "Warwick-Watchdog-Codex-App-0.6.4-Working-App"
+            working.mkdir(parents=True)
+            (root / "START-HERE-Warwick-Watchdog-Codex-App-0.6.4.cmd").write_text("@echo off\n", encoding="utf-8")
+            (root / "OPEN-DASHBOARD-Warwick-Watchdog-Codex-App-0.6.4.cmd").write_text("@echo off\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "launcher"):
+                b.patch_dashboard_launchers(root, working)
 
     def test_host_source_uses_webview2_and_loopback_only_navigation(self):
         source = b.native_host_source_text()
