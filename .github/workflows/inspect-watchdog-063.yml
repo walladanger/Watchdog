@@ -103,11 +103,11 @@ jobs:
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git fetch origin agent/watchdog-0.6.4-native-window
-          git rebase origin/agent/watchdog-0.6.4-native-window
           git add $statusPath
           if ($ok) { git add releases/0.6.4 }
-          if (-not (git diff --cached --quiet)) {
+          git diff --cached --quiet
+          $hasChanges = $LASTEXITCODE -ne 0
+          if ($hasChanges) {
             if ($ok) { git commit -m 'Release Warwick Watchdog Codex App 0.6.4 native window [skip ci]' }
             else { git commit -m 'Record Watchdog 0.6.4 build failure [skip ci]' }
             git push origin HEAD:agent/watchdog-0.6.4-native-window
