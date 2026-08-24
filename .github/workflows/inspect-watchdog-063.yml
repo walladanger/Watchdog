@@ -8,6 +8,13 @@ on:
       - "tools/build_watchdog_064.py"
       - "tests/test_build_watchdog_064.py"
       - ".github/workflows/inspect-watchdog-063.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "tools/build_watchdog_064.py"
+      - "tests/test_build_watchdog_064.py"
+      - ".github/workflows/inspect-watchdog-063.yml"
 
 permissions:
   contents: write
@@ -50,11 +57,13 @@ jobs:
               }
             }
             $report | Set-Content ".github/diagnostics/watchdog-064-build.txt"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add .github/diagnostics/watchdog-064-build.txt
-            git commit -m "Record Watchdog 0.6.4 browser-launch diagnostic [skip ci]"
-            git push origin HEAD:agent/watchdog-0.6.4-native-window
+            if ($env:GITHUB_EVENT_NAME -eq 'push') {
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add .github/diagnostics/watchdog-064-build.txt
+              git commit -m "Record Watchdog 0.6.4 browser-launch diagnostic [skip ci]"
+              git push origin HEAD:agent/watchdog-0.6.4-native-window
+            }
             exit 1
           }
 
@@ -97,6 +106,7 @@ jobs:
           }
 
       - name: Commit validated 0.6.4 release package
+        if: github.event_name == 'push'
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
