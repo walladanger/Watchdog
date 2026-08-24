@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -14,32 +13,6 @@ TEXT_EXTENSIONS = {
     ".py", ".ps1", ".psm1", ".cmd", ".bat", ".md", ".txt", ".json", ".xml",
     ".toml", ".ini", ".cfg", ".yaml", ".yml", ".html", ".htm", ".css", ".js", ".mjs", ".cs", ".csproj",
 }
-
-
-def native_window_module_text() -> str:
-    return '''from __future__ import annotations
-
-import subprocess
-import sys
-from pathlib import Path
-
-
-def _host_candidates() -> list[Path]:
-    bases = [Path(__file__).resolve().parents[1]]
-    if getattr(sys, "frozen", False):
-        bases.insert(0, Path(sys.executable).resolve().parent)
-    return [base / "native-host" / "WatchdogNativeHost.exe" for base in bases]
-
-
-def open_native_window(url: str) -> bool:
-    for host in _host_candidates():
-        if host.is_file():
-            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            subprocess.Popen([str(host), str(url)], cwd=str(host.parent), creationflags=flags)
-            return True
-    searched = ", ".join(str(p) for p in _host_candidates())
-    raise RuntimeError(f"Watchdog native window host is missing. Searched: {searched}")
-'''
 
 
 def native_host_source_text() -> str:
@@ -59,7 +32,7 @@ internal static class Program
     private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        var url = args.Length > 0 ? args[0] : "http://127.0.0.1:8765/";
+        var url = args.Length > 0 ? args[0] : "http://127.0.0.1:8799/";
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !uri.IsLoopback || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
             MessageBox.Show("Watchdog refused to open a non-local dashboard URL.", "Warwick Watchdog", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -97,7 +70,6 @@ internal sealed class WatchdogWindow : Form
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
-            core.Settings.IsZoomControlEnabled = true;
             core.NavigationStarting += OnNavigationStarting;
             core.NewWindowRequested += OnNewWindowRequested;
             core.ProcessFailed += (_, _) => BeginInvoke(new Action(() => ShowLoadFailure("The Watchdog window renderer stopped unexpectedly.")));
@@ -124,8 +96,8 @@ internal sealed class WatchdogWindow : Form
     {
         e.Handled = true;
         if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) || !IsAllowed(uri)) return;
-        using var child = new WatchdogWindow(uri) { Owner = this, StartPosition = FormStartPosition.CenterParent };
-        child.ShowDialog(this);
+        var child = new WatchdogWindow(uri) { Owner = this, StartPosition = FormStartPosition.CenterParent };
+        child.Show(this);
     }
 
     private void ShowLoadFailure(string message)
@@ -155,57 +127,27 @@ def native_host_project_text() -> str:
 '''
 
 
-def _browser_pattern() -> re.Pattern[str]:
-    return re.compile(r'(?m)^(?P<indent>[ \t]*)(?P<call>webbrowser\.(?:open|open_new|open_new_tab))\((?P<expr>[^\n]+?)\)\s*$')
-
-
-def _python_browser_matches(root: Path):
-    pattern = _browser_pattern()
-    matches = []
-    for path in root.rglob("*.py"):
-        try:
-            text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            continue
-        for match in pattern.finditer(text):
-            matches.append((path, text, match))
-    return matches
-
-
-def patch_browser_launch(root: Path) -> list[Path]:
-    matches = _python_browser_matches(root)
-    if not matches:
-        raise RuntimeError("Could not identify a supported browser-launch call; refusing to guess.")
-
-    preferred = [
-        item for item in matches
-        if any(key in (item[0].name + " " + item[2].group("expr")).lower() for key in ("tray", "dashboard", "url"))
+def patch_dashboard_launchers(package_root: Path, working: Path) -> list[Path]:
+    expected = [
+        package_root / f"START-HERE-{APP}-{NEW}.cmd",
+        package_root / f"OPEN-DASHBOARD-{APP}-{NEW}.cmd",
     ]
-    chosen = preferred if len(preferred) == 1 else matches if len(matches) == 1 else []
-    if len(chosen) != 1:
-        details = ", ".join(f"{path}:{match.start()}" for path, _, match in matches)
-        raise RuntimeError(f"Browser-launch call is ambiguous; refusing to guess. Matches: {details}")
+    old_line = 'start "" "http://127.0.0.1:8799"'
+    host_rel = working.relative_to(package_root) / "native-host" / "WatchdogNativeHost.exe"
+    host_rel_text = str(host_rel).replace("/", "\\")
+    replacement = f'"%~dp0{host_rel_text}" "http://127.0.0.1:8799"'
 
-    path, text, _ = chosen[0]
-    import_line = "from watchdog.native_window import open_native_window\n"
-    if import_line not in text:
-        lines = text.splitlines(keepends=True)
-        insert_at = 0
-        while insert_at < len(lines) and (lines[insert_at].startswith(("import ", "from ")) or not lines[insert_at].strip()):
-            insert_at += 1
-        lines.insert(insert_at, import_line)
-        text = "".join(lines)
-
-    matches_after_import = list(_browser_pattern().finditer(text))
-    target_matches = [m for m in matches_after_import if any(k in (path.name + " " + m.group("expr")).lower() for k in ("tray", "dashboard", "url"))]
-    match = target_matches[0] if len(target_matches) == 1 else matches_after_import[0] if len(matches_after_import) == 1 else None
-    if match is None:
-        raise RuntimeError("Browser-launch patch became ambiguous after import insertion.")
-
-    replacement = f"{match.group('indent')}open_native_window({match.group('expr')})"
-    text = text[:match.start()] + replacement + text[match.end():]
-    path.write_text(text, encoding="utf-8", newline="\n")
-    return [path]
+    patched: list[Path] = []
+    for path in expected:
+        if not path.is_file():
+            raise RuntimeError(f"Expected dashboard launcher is missing: {path.name}")
+        text = path.read_text(encoding="utf-8")
+        count = text.count(old_line)
+        if count != 1:
+            raise RuntimeError(f"Dashboard launcher {path.name} expected exactly one browser launch, found {count}")
+        path.write_text(text.replace(old_line, replacement, 1), encoding="utf-8", newline="\n")
+        patched.append(path)
+    return patched
 
 
 def replace_versions(root: Path) -> None:
@@ -256,9 +198,7 @@ def prepare(repo: Path) -> Path:
     if not working.exists():
         raise FileNotFoundError(working)
 
-    native_module = working / "watchdog" / "native_window.py"
-    native_module.write_text(native_window_module_text(), encoding="utf-8", newline="\n")
-    patched = patch_browser_launch(working)
+    patched = patch_dashboard_launchers(root, working)
 
     host_src = build / "native-host-src"
     host_src.mkdir(parents=True)
@@ -266,7 +206,7 @@ def prepare(repo: Path) -> Path:
     (host_src / "Program.cs").write_text(native_host_source_text(), encoding="utf-8")
 
     print(f"working_app={working}")
-    print(f"patched_browser_launcher={patched[0]}")
+    print("patched_dashboard_launchers=" + ",".join(str(path) for path in patched))
     print(f"native_host_project={host_src / 'WatchdogNativeHost.csproj'}")
     return working
 
@@ -282,10 +222,16 @@ def package(repo: Path) -> Path:
     host = working / "native-host" / "WatchdogNativeHost.exe"
     if not host.exists():
         raise FileNotFoundError(host)
-    if not (working / "watchdog" / "native_window.py").exists():
-        raise RuntimeError("Native window adapter missing.")
-    if _python_browser_matches(working):
-        raise RuntimeError("External Python browser-launch call remains after patch.")
+
+    for launcher_name in (
+        f"START-HERE-{APP}-{NEW}.cmd",
+        f"OPEN-DASHBOARD-{APP}-{NEW}.cmd",
+    ):
+        launcher_text = (root / launcher_name).read_text(encoding="utf-8")
+        if 'start "" "http://127.0.0.1:8799"' in launcher_text:
+            raise RuntimeError(f"External browser launch remains in {launcher_name}")
+        if "native-host\\WatchdogNativeHost.exe" not in launcher_text:
+            raise RuntimeError(f"Native host launch missing from {launcher_name}")
 
     release_dir = repo / "releases" / NEW
     if release_dir.exists():
@@ -307,8 +253,8 @@ def package(repo: Path) -> Path:
     (release_dir / "README.md").write_text(
         f"# {APP}-{NEW}\n\nNative-window release based on validated {OLD}.\n\n"
         "## Included changes\n\n"
-        "- Watchdog now opens its existing localhost dashboard inside a dedicated WebView2 desktop window instead of launching the default browser.\n"
-        "- The monitoring service, dashboard UI, data collection, and panel behavior are preserved from 0.6.3.\n"
+        "- START-HERE and OPEN-DASHBOARD now open Watchdog in a dedicated WebView2 desktop window instead of the default browser.\n"
+        "- The monitoring service, dashboard UI, data collection, installer, and panel behavior are otherwise preserved from 0.6.3.\n"
         "- The native window accepts loopback HTTP/HTTPS navigation only and blocks external navigation.\n"
         "- Missing WebView2 produces a clear local error instead of silently falling back to Chrome or another browser.\n\n"
         f"## Package integrity\n\n- SHA-256: `{digest}`\n- Package: `{zip_path.name}`\n",
