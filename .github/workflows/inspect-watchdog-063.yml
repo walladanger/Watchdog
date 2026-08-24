@@ -1,0 +1,33 @@
+name: Inspect Watchdog 0.6.3 package
+
+on:
+  push:
+    branches:
+      - agent/watchdog-0.6.4-native-window
+    paths:
+      - ".github/workflows/inspect-watchdog-063.yml"
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect packaged startup and browser launch paths
+        shell: pwsh
+        run: |
+          $zip = Resolve-Path "releases/0.6.3/Warwick-Watchdog-Codex-App-0.6.3.zip"
+          $out = Join-Path $PWD ".inspect-watchdog-063"
+          if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+          Expand-Archive -Path $zip -DestinationPath $out -Force
+          Write-Host "=== TOP LEVEL ==="
+          Get-ChildItem $out -Recurse -File | ForEach-Object { $_.FullName.Substring($out.Length + 1) }
+          Write-Host "=== BROWSER / LOCALHOST MATCHES ==="
+          $patterns = @('webbrowser','Start-Process','http://127.0.0.1','http://localhost','dashboard','UseShellExecute','Process.Start','start "" http','start http')
+          Get-ChildItem $out -Recurse -File | Where-Object { $_.Extension -in '.py','.ps1','.psm1','.cmd','.bat','.cs','.json','.toml','.ini','.cfg' } | ForEach-Object {
+            $p = $_.FullName
+            foreach ($pattern in $patterns) {
+              Select-String -Path $p -Pattern $pattern -SimpleMatch -ErrorAction SilentlyContinue | ForEach-Object {
+                Write-Host ("MATCH|" + $p.Substring($out.Length + 1) + "|" + $_.LineNumber + "|" + $_.Line.Trim())
+              }
+            }
+          }
