@@ -1,17 +1,3 @@
-0.6.4 prepare failed. Browser/startup candidates:
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\EXPORT-NOW-Warwick-Watchdog-Codex-App-0.6.3.cmd|8|powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%ComSpec%' -ArgumentList '/c ""%~f0""' -Verb RunAs"
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\OPEN-DASHBOARD-Warwick-Watchdog-Codex-App-0.6.3.cmd|2|start "" "http://127.0.0.1:8799"
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\START-HERE-Warwick-Watchdog-Codex-App-0.6.3.cmd|24|start "" "http://127.0.0.1:8799"
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Supplemental-History\Legacy-Control-Center\WatchdogControlCenter.py|388|ps_cmd = f"Start-Process -FilePath '{deploy}' -Verb RunAs"
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\installer\Install-Warwick-Watchdog-Codex-App-0.6.3.ps1|267|$pythonInstall = Start-Process -FilePath $pythonInstaller -Wait -PassThru -ArgumentList @(
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\installer\Install-Warwick-Watchdog-Codex-App-0.6.3.ps1|597|$health = Invoke-RestMethod -Uri "http://127.0.0.1:8799/api/health" -TimeoutSec 15
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\installer\Install-Warwick-Watchdog-Codex-App-0.6.3.ps1|617|Write-Host "Dashboard: http://127.0.0.1:8799"
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\installer\Start-Warwick-Watchdog-Codex-App-0.6.3.ps1|67|$ElevatedProcess = Start-Process -FilePath $WindowsPowerShell `
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\tests\test_dashboard_http.py|21|bind_host="127.0.0.1",
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\tests\test_dashboard_http.py|57|server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(runtime))
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\tools\preview_dashboard.py|59|data_dir=str(DATA), bind_host="127.0.0.1", bind_port=8807,
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\watchdog\config.py|128|bind_host: str = "127.0.0.1"
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\watchdog\service.py|243|if host.lower() != "localhost":
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\watchdog\service.py|244|raise ValueError("Watchdog bind_host must be 127.0.0.1, ::1, or localhost") from exc
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\watchdog\service.py|404|f"http://localhost:{runtime.config.bind_port}",
-MATCH|Warwick-Watchdog-Codex-App-0.6.3\Warwick-Watchdog-Codex-App-0.6.3-Working-App\watchdog\service.py|422|f"http://localhost:{runtime.config.bind_port}",
+RESULT=FAILURE
+STAGE=package and ZIP verification
+ERROR=Cannot overwrite variable Host because it is read-only or constant.
