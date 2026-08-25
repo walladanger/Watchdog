@@ -1,3 +1,8 @@
-RESULT=FAILURE
-STAGE=package and ZIP verification
-ERROR=Cannot overwrite variable Host because it is read-only or constant.
+RESULT=SUCCESS
+VERSION=0.6.4
+BASE=0.6.3
+HOST=WebView2 self-contained win-x64
+DASHBOARD=http://127.0.0.1:8799
+LAUNCHERS=START-HERE,OPEN-DASHBOARD
+REGRESSION_SUITE=passed
+ZIP_VERIFICATION=passed
