@@ -72,10 +72,10 @@ jobs:
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
             try {
-              $host = $archive.Entries | Where-Object { $_.FullName -like '*/native-host/WatchdogNativeHost.exe' }
+              $nativeHostEntry = $archive.Entries | Where-Object { $_.FullName -like '*/native-host/WatchdogNativeHost.exe' }
               $startHere = $archive.Entries | Where-Object { $_.FullName -like '*/START-HERE-Warwick-Watchdog-Codex-App-0.6.4.cmd' }
               $openDashboard = $archive.Entries | Where-Object { $_.FullName -like '*/OPEN-DASHBOARD-Warwick-Watchdog-Codex-App-0.6.4.cmd' }
-              if (-not $host) { throw 'Native host missing from ZIP.' }
+              if (-not $nativeHostEntry) { throw 'Native host missing from ZIP.' }
               if (-not $startHere) { throw 'START-HERE launcher missing from ZIP.' }
               if (-not $openDashboard) { throw 'OPEN-DASHBOARD launcher missing from ZIP.' }
             } finally {
