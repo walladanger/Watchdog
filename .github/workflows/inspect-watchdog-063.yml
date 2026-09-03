@@ -1,0 +1,115 @@
+name: Build Watchdog 0.6.4 native window
+
+on:
+  push:
+    branches:
+      - agent/watchdog-0.6.4-native-window
+    paths:
+      - "tools/build_watchdog_064.py"
+      - "tests/test_build_watchdog_064.py"
+      - ".github/workflows/inspect-watchdog-063.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build, test, package, and record result
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = 'initializing'
+          $ok = $false
+          $statusPath = '.github/diagnostics/watchdog-064-build.txt'
+          New-Item -ItemType Directory -Force '.github/diagnostics' | Out-Null
+          try {
+            $stage = 'native-window unit tests'
+            python -m unittest tests/test_build_watchdog_064.py -v
+            if ($LASTEXITCODE -ne 0) { throw "Unit tests exited $LASTEXITCODE" }
+
+            $stage = 'prepare real 0.6.3 package'
+            python tools/build_watchdog_064.py prepare
+            if ($LASTEXITCODE -ne 0) { throw "Prepare exited $LASTEXITCODE" }
+
+            $stage = 'compile self-contained WebView2 host'
+            $working = Resolve-Path '.build-watchdog-064/extracted/Warwick-Watchdog-Codex-App-0.6.4/Warwick-Watchdog-Codex-App-0.6.4-Working-App'
+            dotnet publish '.build-watchdog-064/native-host-src/WatchdogNativeHost.csproj' -c Release -r win-x64 --self-contained true -o "$working/native-host" /p:PublishReadyToRun=false
+            if ($LASTEXITCODE -ne 0) { throw "dotnet publish exited $LASTEXITCODE" }
+            if (-not (Test-Path "$working/native-host/WatchdogNativeHost.exe")) { throw 'Native host EXE was not produced.' }
+
+            $stage = 'existing Watchdog regression suite'
+            python -m pip install --upgrade pip
+            if ($LASTEXITCODE -ne 0) { throw "pip upgrade exited $LASTEXITCODE" }
+            python -m pip install -e "$working"
+            if ($LASTEXITCODE -ne 0) { throw "Watchdog install exited $LASTEXITCODE" }
+            Push-Location $working
+            try {
+              python -m unittest discover -s tests -p 'test_*.py' -v
+              if ($LASTEXITCODE -ne 0) { throw "Existing Watchdog tests exited $LASTEXITCODE" }
+            } finally {
+              Pop-Location
+            }
+
+            $stage = 'package and ZIP verification'
+            python tools/build_watchdog_064.py package
+            if ($LASTEXITCODE -ne 0) { throw "Packaging exited $LASTEXITCODE" }
+            $zip = 'releases/0.6.4/Warwick-Watchdog-Codex-App-0.6.4.zip'
+            if (-not (Test-Path $zip)) { throw '0.6.4 ZIP missing.' }
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
+            try {
+              $nativeHostEntry = $archive.Entries | Where-Object { $_.FullName -like '*/native-host/WatchdogNativeHost.exe' }
+              $startHere = $archive.Entries | Where-Object { $_.FullName -like '*/START-HERE-Warwick-Watchdog-Codex-App-0.6.4.cmd' }
+              $openDashboard = $archive.Entries | Where-Object { $_.FullName -like '*/OPEN-DASHBOARD-Warwick-Watchdog-Codex-App-0.6.4.cmd' }
+              if (-not $nativeHostEntry) { throw 'Native host missing from ZIP.' }
+              if (-not $startHere) { throw 'START-HERE launcher missing from ZIP.' }
+              if (-not $openDashboard) { throw 'OPEN-DASHBOARD launcher missing from ZIP.' }
+            } finally {
+              $archive.Dispose()
+            }
+
+            $ok = $true
+            @(
+              'RESULT=SUCCESS',
+              'VERSION=0.6.4',
+              'BASE=0.6.3',
+              'HOST=WebView2 self-contained win-x64',
+              'DASHBOARD=http://127.0.0.1:8799',
+              'LAUNCHERS=START-HERE,OPEN-DASHBOARD',
+              'REGRESSION_SUITE=passed',
+              'ZIP_VERIFICATION=passed'
+            ) | Set-Content $statusPath
+          } catch {
+            @(
+              'RESULT=FAILURE',
+              "STAGE=$stage",
+              "ERROR=$($_.Exception.Message)"
+            ) | Set-Content $statusPath
+          }
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add $statusPath
+          if ($ok) { git add releases/0.6.4 }
+          git diff --cached --quiet
+          $hasChanges = $LASTEXITCODE -ne 0
+          if ($hasChanges) {
+            if ($ok) { git commit -m 'Release Warwick Watchdog Codex App 0.6.4 native window [skip ci]' }
+            else { git commit -m 'Record Watchdog 0.6.4 build failure [skip ci]' }
+            git push origin HEAD:agent/watchdog-0.6.4-native-window
+          }
+          if (-not $ok) { exit 1 }
