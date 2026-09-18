@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Watchdog Control Center GUI.
 
-A dependency-light Windows GUI wrapper for the existing C:\Tools\Watchdog
+A dependency-light Windows GUI wrapper for the existing C:\\Tools\\Watchdog
 PowerShell watchdog scripts.  It can run the monitors, inspect generated
 incidents, view logs, install scheduled tasks via the existing deployer, and
 perform a non-invasive self-test for packaged EXE verification.
