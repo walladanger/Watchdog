@@ -5,16 +5,16 @@ $WatchdogDir = "C:\Tools\Watchdog"
 $LogFile = "$WatchdogDir\watchdog-history.log"
 
 # --- NOTIFICATION CONFIGURATION ---
-$SenderEmail = "warwick.andrew.bartrum@gmail.com"
-$GmailAppPassword = "xktcmtgpjnfcssyw"
+$SenderEmail = "your-email@example.com"
+$GmailAppPassword = "REPLACE_WITH_GMAIL_APP_PASSWORD"
 
 $RecipientEmails = @(
-    "warwick.andrew.bartrum@gmail.com",
-    "shannonbarber1218@gmail.com"
+    "your-email@example.com",
+    "second-recipient@example.com"
 )
 $RecipientTexts = @(
-    "9044298301@txt.att.net",
-    "9044363401@txt.att.net"
+    "5551234567@txt.att.net",
+    "5559876543@txt.att.net"
 )
 $AllRecipients = $RecipientEmails + $RecipientTexts
 
@@ -109,3 +109,4 @@ Watchdog services are active and running in the background. No action is require
 finally {
     if ($SMTPClient) { $SMTPClient.Dispose() }
 }
+
