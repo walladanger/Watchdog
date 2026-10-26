@@ -3,8 +3,7 @@
 A Windows GUI and set of PowerShell scripts for system monitoring and email
 notifications.
 
-![CI](https://img.shields.io/github/actions/workflow/status/walladanger/Watchdog/build-watchdog-063.yml?branch=main&label=CI)
-![Release](https://img.shields.io/github/v/release/walladanger/Watchdog)
+![CI](https://img.shields.io/github/actions/workflow/status/walladanger/Watchdog/build-watchdog-handoff.yml?branch=main&label=CI)
 
 <!-- SCREENSHOT PLACEHOLDER: hero image of Watchdog Control Center main window -->
 _Screenshot coming soon._
@@ -40,11 +39,13 @@ flowchart TD
     GUI -->|Reads| HistoryLog
 ```
 
-The system centers around `WatchdogControlCenter.exe`, a Python Tkinter/PyQt6
+The system centers around `WatchdogControlCenter.exe`, a Python Tkinter/ttk
 based portable Windows GUI that orchestrates a suite of PowerShell monitoring
-scripts. When executed, these scripts interact with Windows Event Logs and
-VSS services, generating local JSON incident files and appending to a history
-log, which the GUI then parses and displays.
+scripts. It is built into a standalone executable using
+`tools/build_watchdog_064.py` and the PyInstaller spec
+`WatchdogControlCenter.spec`. When executed, these scripts interact with
+Windows Event Logs and VSS services, generating local JSON incident files and
+appending to a history log, which the GUI then parses and displays.
 
 ## Quick start
 
@@ -62,22 +63,41 @@ Run a non-invasive self-test and output to a log:
 .\WatchdogControlCenter.exe --self-test --self-test-log .\selftest.txt
 ```
 
+Run from source:
+
+```powershell
+python WatchdogControlCenter.py
+```
+
+Run the tests:
+
+```powershell
+pytest tests/test_build_watchdog_064.py
+```
+
 ## Configuration
 
 | Environment Variable / Config | Purpose | Default |
 | --- | --- | --- |
-| `WATCHDOG_DIR` | Overrides watchdog folder | Directory of executable |
-| `Configure-Watchdog.ps1` | Setup script | N/A |
+| `WATCHDOG_DIR` | Directory override. | EXE dir or `C:\Tools\Watchdog` |
+| `Configure-Watchdog.ps1` | Set credentials | N/A |
+
+_Note: `WATCHDOG_DIR` is also accessible via the `--watchdog-dir` CLI flag.
+`Configure-Watchdog.ps1` replaces sender/recipient settings placeholders.
+Credentials must not be committed._
 
 ## Screenshots
 
-<!-- SCREENSHOT PLACEHOLDER: hero image of Watchdog Control Center main window -->
+<!-- SCREENSHOT PLACEHOLDER: screenshot of the incident viewer log tab -->
 _Screenshot coming soon._
 
 ## Roadmap
 
 - Rotate every Gmail and Outlook app password that appeared in the original
   repository history.
+- Replace placeholder sender/recipient values locally; do not commit.
+- Fix the VSS remediation value: PowerShell `Set-Service -StartupType` must use
+  `Automatic`, not `Automatically`.
 - Merge the Control Center snapshot with the Watchdog Service MVP 0.2.0
   architecture.
 - Add Sysmon installation, configuration, and verified event ingestion.
@@ -87,7 +107,7 @@ _Screenshot coming soon._
 
 ## License & credits
 
-No explicit license provided.
+No license file yet (all rights reserved).
 
 - For detailed GUI documentation, see
   [Watchdog Control Center Docs](docs/watchdog-control-center.md).
